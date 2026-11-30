@@ -193,3 +193,33 @@ Two things the shared schema doesn't have yet, kept locally and flagged for the 
 - Ask to play shown as "Coming soon" until matchmaking's screens exist
 - Streak tag from 3 in a row
 - Hiding: a doubles pair shows only if both partners are visible; turning hiding on ends a current paddle hold; a hidden player's profile drops per-court lines, titles and paddle history
+
+## Decided (2026-11-30, after comparing with the matchmaking design)
+
+Ben's decisions on where this doc and `2026-11-24-matchmaking-design.md` (and what's built on Graeme's `dev` branch) disagreed or left a rule open. Where these differ from anything above, these win. Items marked *(Graeme)* touch his code or docs and are agreed with him separately; his docs aren't edited from here.
+
+### How you become champion
+1. **One champion, everywhere.** The paddle holder (first on the 30-day board) is the champion on the board, the map's court card and anywhere else. `hill_streaks` ("won the latest game") is never shown as the champion.
+2. **Matchmaking's +5 bonus** means: currently holds the paddle at a court the viewer plays at.
+3. **Paddle holds get a shared table.** Ben adds a `paddle_holds` table and the scheduled job in his own migration. `hill_streaks` stays as it is for now. *(Graeme)*
+4. **One champion per format.** The map's court card shows both, e.g. "Singles: Alex · Doubles: Sam & Jo".
+
+### Doubles
+5. **The first opponent to answer settles a doubles result.** If one confirms first, it's confirmed. If one disputes first, it's disputed. This is what `dev` already does.
+6. **Streaks are per player everywhere:** one player's own counted wins in a row at that court and format, whoever their partner was. That includes the "hill streak" tag on matchmaking's profile.
+
+### Unconfirmed scores
+7. **The 24-hour rule is the rule.** The older docs' "counts once both players confirm" is out of date. *(Graeme)*
+8. **After 24 hours, a result counts as it was logged.** The founder's "an opponent who doesn't respond takes the loss" means "accepts the result". A loss you log yourself never turns into a win. *(Graeme)*
+9. **Disputing every loss** is left to the reporting and bans project. Disputes are kept (status `disputed`, `responded_by`, `responded_at`), so there's a history to review.
+
+### Naming
+10. **Champion of the Court** in everything players see and in the docs. Code keeps the `hill_*` table names, the `/hill` URL and the `king-of-the-hill/` folder. *(Graeme)*
+11. **The map card uses the same title function** as the board (King / Queen / Champion of [court], with the doubles plurals). It never uses "kings" for every pair.
+
+### Other
+12. **Hiding courts follows `dev`'s `courts_visibility`.** Any value other than `players` counts as hidden for Champion of the Court: off every board for everyone, can't hold the paddle, and not shown as champion on the map card. The local `hide_courts` flag stands in for "visibility isn't `players`". *(Graeme)*
+13. **Blocking.** Both players stay on the board, so ranks and the champion look the same to everyone. For the blocker, the blocked player's row can't be tapped, there's no Ask to play, and nudges don't name them ("Next up: a player 1 win ahead").
+14. **Signed-out visitors don't see boards or champions.** They see "Sign in to see who's Champion". A board shows who plays where, and `dev` already hides that from signed-out visitors.
+15. **The profile is matchmaking's profile** (photo, name and age, DUPR, style, formats, home court, play times, streak, bio, Ask to play), with this doc's per-court lines added on top.
+16. **Ask to play stays "Coming soon"** until `dev` is merged, then uses `dev`'s play requests. *(Graeme)*
