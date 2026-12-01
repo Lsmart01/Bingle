@@ -116,19 +116,38 @@ main{position:absolute;inset:0}
 .enquiry .btn.solid{background:#121a21;color:#fff}
 .sent{grid-column:1/-1;background:var(--green-50);color:var(--green-ink);border-radius:.6rem;padding:.7rem .9rem;font-size:.9rem;font-weight:500;margin:0;max-width:none}
 
-/* ===== FIND PLAYERS ===== */
-.how{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1.8rem}
-.step{background:var(--surface);border:1px solid var(--rule);border-radius:1rem;overflow:hidden;min-width:0;display:flex;flex-direction:column}
-.art{height:9rem;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:.5rem;padding:1rem;border-bottom:1px solid var(--rule)}
-.step:nth-child(1) .art{background:var(--court-50)}
-.step:nth-child(2) .art{background:var(--green-50)}
-.step:nth-child(3) .art{background:var(--chalk)}
-.bubble{background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:1rem 1rem 1rem .25rem;padding:.5rem .9rem;font-weight:500;font-size:.92rem;box-shadow:0 4px 12px rgba(18,26,33,.06)}
-.bubble.me{background:var(--green);color:#121a21;border-color:var(--green);border-radius:1rem 1rem .25rem 1rem}
-.step .txt{padding:1.15rem 1.3rem 1.35rem}
-.step .n{font-size:.72rem;font-weight:700;letter-spacing:.16em;color:var(--court)}
-.step h3{margin:.35rem 0 .35rem}
-.step p{margin:0;color:var(--muted);font-size:.92rem}
+/* ===== FIND PLAYERS: dark, text on the left, app phone on the right. Lime is the only accent. ===== */
+#players{background:#10161b;color:#fff;--fp-grey:#a3adb5;--fp-line:rgba(255,255,255,.1)}
+.fp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(3rem,7vw,6.5rem);align-items:center;padding-block:1rem 3.5rem}
+.fp-label{font-size:.74rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ball);margin:0 0 1rem}
+.fp h2{text-transform:none;font-size:clamp(2.3rem,4.6vw,3.7rem);letter-spacing:-.035em;line-height:1.02;margin:0 0 1.2rem}
+.fp-lead{color:var(--fp-grey);font-size:1.1rem;line-height:1.6;max-width:33rem;margin:0 0 2.2rem;text-wrap:pretty}
+.fp-steps{list-style:none;margin:0 0 2.2rem;padding:0;max-width:33rem}
+.fp-steps li{display:grid;grid-template-columns:3rem 1fr;align-items:baseline;padding:1.15rem 0;border-top:1px solid var(--fp-line)}
+.fp-steps li:last-child{border-bottom:1px solid var(--fp-line)}
+.fp-n{font-family:var(--display);font-size:.82rem;font-weight:700;letter-spacing:.08em;color:var(--ball)}
+.fp-steps h3{text-transform:none;font-size:1.08rem;letter-spacing:-.01em;margin:0 0 .3rem}
+.fp-steps p{margin:0;color:var(--fp-grey);font-size:.95rem;text-wrap:pretty}
+/* Phone mockup */
+.mp{width:19.5rem;padding:.55rem;border-radius:2.9rem;background:#1c242c;border:1px solid rgba(255,255,255,.12);box-shadow:0 40px 80px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.4)}
+.mp-screen{position:relative;border-radius:2.4rem;background:#0b0e12;padding:2.6rem .85rem 1rem;overflow:hidden}
+.mp-notch{position:absolute;top:.7rem;left:50%;width:5.4rem;height:1.35rem;margin-left:-2.7rem;border-radius:1rem;background:#000}
+.mp-top{display:flex;align-items:baseline;justify-content:space-between;padding:0 .3rem .85rem}
+.mp-top b{font-family:var(--display);font-size:1.15rem;letter-spacing:-.02em}
+.mp-top span{display:inline-flex;align-items:center;gap:.25rem;font-size:.78rem;color:var(--fp-grey)}
+.mp-top svg{width:.85rem;height:.85rem}
+.mp-card{border-radius:1.4rem;overflow:hidden;background:#151b22;border:1px solid var(--fp-line)}
+.mp-photo{position:relative;aspect-ratio:4/4.3;display:grid;place-items:center;background:radial-gradient(120% 90% at 30% 20%,#2b3640,#161d24 70%)}
+.mp-initial{font-family:var(--display);font-weight:700;font-size:5.5rem;letter-spacing:-.04em;color:rgba(255,255,255,.16)}
+.mp-badge{position:absolute;top:.8rem;left:.8rem;background:var(--ball);color:#121a21;font-size:.72rem;font-weight:700;padding:.28rem .65rem;border-radius:999px}
+.mp-id{position:absolute;left:0;right:0;bottom:0;padding:2.2rem 1rem .9rem;background:linear-gradient(transparent,rgba(11,14,18,.88))}
+.mp-id b{display:block;font-family:var(--display);font-size:1.4rem;letter-spacing:-.02em;line-height:1.15}
+.mp-id span{font-size:.82rem;color:#d4d9dd}
+.mp-body{padding:.9rem 1rem 1rem}
+.mp-chips{display:flex;flex-wrap:wrap;gap:.3rem}
+.mp-chips span{font-size:.68rem;color:#d4d9dd;padding:.22rem .5rem;border-radius:999px;border:1px solid rgba(255,255,255,.14);white-space:nowrap}
+.mp-why{margin:.85rem 0 .95rem;font-size:.8rem;line-height:1.45;color:var(--fp-grey)}
+.mp-ask{display:block;text-align:center;background:var(--ball);color:#121a21;font-family:var(--display);font-weight:700;font-size:.85rem;padding:.72rem;border-radius:999px}
 /* Champion of the Court: a dark panel inside Find Players. Gold only on the label, crown and avatar ring. */
 .cc{--gold:#e5b53e;margin-top:1.6rem;background:var(--night);color:#fff;border-radius:1rem;padding:clamp(1.5rem,3.6vw,2.6rem);display:grid;grid-template-columns:1.15fr .85fr;gap:2.4rem;align-items:center;transition:opacity .5s ease,transform .5s ease}
 @media (prefers-reduced-motion:no-preference){.cc:not(.in){opacity:0;transform:translateY(16px)}}
@@ -151,8 +170,8 @@ main{position:absolute;inset:0}
 .cc-stats dt{font-size:.74rem;color:#a3adb5}
 .cc-stats dd{margin:0;font-family:var(--display);font-weight:700;font-size:1.5rem;line-height:1}
 .no{margin-top:1.6rem;display:flex;flex-wrap:wrap;gap:.5rem 1.6rem;font-family:var(--display);font-weight:600;font-size:1.05rem}
-.no s{color:var(--muted);text-decoration-thickness:1.5px}
-.no b{color:var(--green-ink)}
+.no s{color:#8b96a0;text-decoration-thickness:1.5px}
+.no b{color:var(--ball)}
 
 /* ===== ABOUT US: the light pickleball green band ===== */
 #about{background:var(--green);color:#121a21}
@@ -224,7 +243,9 @@ figcaption{margin-top:.7rem;font-size:.85rem;color:#3d4a24}
   .view>.wrap{padding-top:6.6rem;justify-content:flex-start}
   #home .wrap{justify-content:center}
   .edge{background:linear-gradient(90deg,rgba(11,14,18,.9),rgba(11,14,18,.65))}
-  .how,.voices,.promises,.qa,.enquiry,.cc{grid-template-columns:1fr}
+  .voices,.promises,.qa,.enquiry,.cc,.fp{grid-template-columns:1fr}
+  .fp{gap:3rem;padding-block:.5rem 2.5rem}
+  .mp{justify-self:center;width:min(19.5rem,100%)}
   .cc{gap:1.8rem}
   .cc-card{justify-self:stretch;max-width:none}
   figure{grid-template-columns:4rem 1fr}

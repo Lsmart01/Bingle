@@ -46,7 +46,7 @@ export function Champion() {
           Champion of the Court
         </p>
         <h2>Win your court</h2>
-        <p className="cc-lead">Win the most games at your court in 30 days, and you're the champ.</p>
+        <p className="cc-lead">Win the most games at your court in 30 days, and you're the&nbsp;champ.</p>
         <ol className="cc-steps">
           <li>Play anyone at your court.</li>
           <li>Log the score. It counts once your opponent confirms, or after 24 hours.</li>

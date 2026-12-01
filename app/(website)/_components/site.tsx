@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Champion } from "./champion";
 import { EventForm } from "./event-form";
 import { JoinForm } from "./join-form";
+import { MatchPhone } from "./match-phone";
 
 const VIEWS = ["home", "events", "players", "about", "faq", "join"] as const;
 type View = (typeof VIEWS)[number];
@@ -245,45 +246,34 @@ export function Site() {
         {/* ===== FIND PLAYERS ===== */}
         <section className="view" id="players" aria-label="Find players" hidden={view !== "players"}>
           <div className="wrap">
-            <p className="kicker">How it works</p>
-            <h2>Find players at your level</h2>
-            <div className="how">
-              <div className="step">
-                <div className="art" aria-hidden="true">
-                  <span className="tg dark">3.5</span>
-                  <span className="tg">Doubles</span>
-                  <span className="tg">Social</span>
-                  <span className="tg">Tue + Thu evenings</span>
-                </div>
-                <div className="txt">
-                  <span className="n">STEP 1</span>
-                  <h3>Tell us your game</h3>
-                  <p>Your level, your style, and the nights you're free. Relaxed or competitive.</p>
-                </div>
+            <div className="fp">
+              <div className="fp-txt">
+                <p className="fp-label">Find players</p>
+                <h2>Find players at your level</h2>
+                <p className="fp-lead">
+                  Whether you're brand new or a 5.0, Bink matches you with pickleball players in Victoria who play
+                  like you and are free when&nbsp;you&nbsp;are.
+                </p>
+                <ol className="fp-steps">
+                  {[
+                    ["01", "Tell us your game", "Your level, format, and the nights you're free."],
+                    ["02", "Get matched", "See players who fit, or join a drop‑in near you."],
+                    ["03", "Play and climb", "Log your games and become champion of your court."],
+                  ].map(([n, title, desc]) => (
+                    <li key={n}>
+                      <span className="fp-n">{n}</span>
+                      <div>
+                        <h3>{title}</h3>
+                        <p>{desc}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                <a className="btn" href="#join">
+                  Join the waitlist
+                </a>
               </div>
-              <div className="step">
-                <div className="art" aria-hidden="true">
-                  <span className="tg">Player match · 3.5</span>
-                  <span className="tg">Tuesday drop-in</span>
-                  <span className="tg ball">You're in</span>
-                </div>
-                <div className="txt">
-                  <span className="n">STEP 2</span>
-                  <h3>Match or join an event</h3>
-                  <p>Meet players who fit, or grab a spot at a drop-in, clinic or mixer.</p>
-                </div>
-              </div>
-              <div className="step">
-                <div className="art" aria-hidden="true">
-                  <span className="bubble">See you at 6?</span>
-                  <span className="bubble me">I'll bring balls</span>
-                </div>
-                <div className="txt">
-                  <span className="n">STEP 3</span>
-                  <h3>Show up and play</h3>
-                  <p>After the game, your AI coach asks how it went, so every match fits better.</p>
-                </div>
-              </div>
+              <MatchPhone />
             </div>
             <Champion />
             <p className="no"aria-label="No buried posts, no mismatched games, no waiting on the sidelines. Just pickleball.">
@@ -292,11 +282,6 @@ export function Site() {
               <s>Waiting on the sidelines</s>
               <b>Just pickleball.</b>
             </p>
-            <div className="ctas" style={{ marginTop: "1.4rem" }}>
-              <a className="btn" href="#join">
-                Find people
-              </a>
-            </div>
           </div>
         </section>
 
