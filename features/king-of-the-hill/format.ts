@@ -25,3 +25,13 @@ export function formatLabel(format: "singles" | "doubles") {
 export function joinNames(players: { name: string }[]) {
   return players.map((p) => p.name).join(" & ");
 }
+
+/** Whole days from then until now. */
+export function daysSince(iso: string, now = new Date()) {
+  return Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000));
+}
+
+/** A name or court name without the "(sample)" label, for screens that show one "Sample data" tag instead. */
+export function plain(name: string) {
+  return name.replace(/\s*\(sample\)$/i, "");
+}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { HillScreen } from "@/features/king-of-the-hill/components/hill-screen";
 
 export const metadata: Metadata = {
-  title: "King of the Court",
+  title: "Champion of the Court",
 };
 
 // /hill: the real code lives in features/king-of-the-hill/.

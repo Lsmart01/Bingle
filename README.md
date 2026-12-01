@@ -33,7 +33,7 @@ Bink/
 │   ├── profile/              Player profiles: skill level, play style, open to play
 │   ├── matching/             Matchmaking: find players like you
 │   ├── events-map/           Live map of local events
-│   └── king-of-the-hill/     Ranked win streaks and challenges
+│   └── king-of-the-hill/     Champion of the Court: a leaderboard per court
 ├── components/               UI used by more than one feature
 ├── shared/                   Used by both the website and the app
 │   ├── auth/                 Sign-in and session handling

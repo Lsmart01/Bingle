@@ -1,10 +1,10 @@
-// Reads and writes for King of the Court. Server only.
+// Reads and writes for Champion of the Court. Server only.
 // Pages and actions call these; these call the store (local file for now).
 
-import { buildBoard, checkScore, courtRegular, crownChanges, hasFlame, sideKey, winStreak } from "./logic";
+import { buildBoard, checkScore, courtRegular, crownChanges, hasFlame, sideKey, winStreak, winsExpiring } from "./logic";
 import { readDb, updateDb, type Db } from "./store";
 import type { Court, Crown, Format, Game, Player } from "./types";
-import type { PlayerCard } from "@/shared/models";
+import type { HillResultStatus, PlayFormat, PlayerCard } from "@/shared/models";
 import { call, type RpcClient } from "@/shared/supabase/rpc";
 
 // ---------------------------------------------------------------- crowns
@@ -46,7 +46,7 @@ async function loadCurrent(now: Date): Promise<Db> {
 
 // ---------------------------------------------------------------- reads
 
-export type PlayerChip = { id: string; name: string; flame: boolean; crowned: boolean };
+export type PlayerChip = { id: string; name: string; photoUrl?: string; flame: boolean; crowned: boolean };
 
 export type HillView = {
   courts: Court[];
@@ -59,7 +59,18 @@ export type HillView = {
   toConfirm: GameSummary[];
   /** Games the viewer logged that the other side hasn't confirmed yet. */
   waiting: GameSummary[];
+  /** The viewer's best-ranked row on this board, or null if they're not on it. */
+  viewer: HillView["rows"][number] | null;
+  /** Set when the viewer held this board's paddle in the last 7 days and someone else holds it now. */
+  lostTo: PlayerChip[] | null;
+  /** The champion's current win streak (the lower of the two partners' in doubles). */
+  champStreak: number;
+  /** How many of the champion's wins on this board stop counting in the next 7 days. */
+  champWinsExpiring: number;
 };
+
+/** How long after losing the paddle the "took the paddle" card keeps showing. */
+const LOST_CARD_DAYS = 7;
 
 export type GameSummary = {
   id: string;
@@ -80,6 +91,7 @@ function chipMaker(db: Db) {
     name: byId.get(id)?.name ?? "Unknown player",
     flame: hasFlame(db.games, id),
     crowned: crowned.has(id),
+    photoUrl: byId.get(id)?.photoUrl,
   });
 }
 
@@ -118,18 +130,35 @@ export async function getHillView(courtId: string | undefined, format: Format, v
   const newestFirst = (a: Game, b: Game) => b.playedAt.localeCompare(a.playedAt);
   const pending = db.games.filter((g) => g.status === "pending").sort(newestFirst);
 
+  const rows = board.map((r) => ({
+    rank: r.rank,
+    players: r.playerIds.map(chip),
+    wins: r.wins,
+    losses: r.losses,
+    pointDiff: r.pointDiff,
+    isKing: r.key === kingKey,
+  }));
+  const viewer = rows.find((r) => r.players.some((p) => p.id === viewerId)) ?? null;
+  const lostSince = now.getTime() - LOST_CARD_DAYS * 24 * 60 * 60 * 1000;
+  const lostRecently = db.crowns.some(
+    (c) =>
+      c.courtId === court.id &&
+      c.format === format &&
+      c.playerIds.includes(viewerId) &&
+      c.endedAt !== null &&
+      new Date(c.endedAt).getTime() >= lostSince,
+  );
+  const lostTo = crown && !crown.playerIds.includes(viewerId) && lostRecently ? crown.playerIds.map(chip) : null;
+
   return {
     courts: db.courts,
     court,
     format,
-    rows: board.map((r) => ({
-      rank: r.rank,
-      players: r.playerIds.map(chip),
-      wins: r.wins,
-      losses: r.losses,
-      pointDiff: r.pointDiff,
-      isKing: r.key === kingKey,
-    })),
+    viewer,
+    lostTo,
+    champStreak: crown ? Math.min(...crown.playerIds.map((id) => winStreak(db.games, id))) : 0,
+    champWinsExpiring: crown ? winsExpiring(db.games, court.id, format, crown.playerIds, now) : 0,
+    rows,
     kingSince: crown?.startedAt ?? null,
     regular: regular && { players: regular.playerIds.map(chip), games: regular.games },
     toConfirm: pending.filter((g) => g.teamB.includes(viewerId)).map((g) => summarize(db, chip, g)),
@@ -250,21 +279,69 @@ export async function respondToGame(gameId: string, playerId: string, response: 
 }
 
 // ---------------------------------------------------------------- Supabase (from Graeme's backend)
+// The hill_matches and hill_match_players tables and the hill_streaks view are
+// a starting point Ben can reshape. Matchmaking only relies on hill_streaks
+// having (court_id, player_id, streak).
+//
+// A result is 1 v 1 (singles) or 2 v 2 (doubles, mixed). It counts once
+// someone on the other side confirms it, or automatically after 24 hours if
+// nobody on that side disputes it.
 
+/** Whoever holds a court's hill: one player in singles, two in doubles. */
+export type CourtHill = { players: PlayerCard[]; streak: number };
 
-/** The current king of a court and their streak, or null if nobody holds it yet. */
-export async function getCourtHill(
-  client: RpcClient,
-  courtId: string,
-): Promise<{ player: PlayerCard; streak: number } | null> {
-  const detail = await call<{ hill: { player: PlayerCard; streak: number } | null } | null>(
-    client,
-    "court_detail",
-    { p_court_id: courtId },
-  );
+/** The current king(s) of a court and their streak, or null if nobody holds it yet. */
+export async function getCourtHill(client: RpcClient, courtId: string): Promise<CourtHill | null> {
+  const detail = await call<{ hill: CourtHill | null } | null>(client, "court_detail", { p_court_id: courtId });
   return detail?.hill ?? null;
 }
 
-/** Confirm a result you played in. It counts once both players confirm. */
+export type HillResult = {
+  id: string;
+  court_id: string;
+  format: PlayFormat;
+  score: string;
+  played_at: string;
+  recorded_by: string;
+  status: HillResultStatus;
+  /** Whether it counts toward streaks yet. */
+  counts: boolean;
+  /** When an unanswered result starts counting. Null once answered. */
+  auto_confirms_at: string | null;
+  /** You're on the side that didn't record it and can still confirm or dispute. */
+  can_answer: boolean;
+  winner_ids: string[];
+  loser_ids: string[];
+};
+
+/** Results you played in over the last 30 days, newest first. */
+export const getMyHillResults = (client: RpcClient) => call<HillResult[]>(client, "my_hill_results");
+
+/** Record a result you played in. Returns its id. */
+export const recordHillMatch = (
+  client: RpcClient,
+  result: {
+    courtId: string;
+    format: PlayFormat;
+    winnerIds: string[];
+    loserIds: string[];
+    score: string;
+    playedAt?: string;
+  },
+) =>
+  call<string>(client, "record_hill_match", {
+    p_court_id: result.courtId,
+    p_format: result.format,
+    p_winner_ids: result.winnerIds,
+    p_loser_ids: result.loserIds,
+    p_score: result.score,
+    ...(result.playedAt ? { p_played_at: result.playedAt } : {}),
+  });
+
+/** Confirm a result the other side recorded. */
 export const confirmHillMatch = (client: RpcClient, matchId: string) =>
   call<boolean>(client, "confirm_hill_match", { p_match_id: matchId });
+
+/** Dispute a result the other side recorded, within 24 hours. A disputed result never counts. */
+export const disputeHillMatch = (client: RpcClient, matchId: string) =>
+  call<boolean>(client, "dispute_hill_match", { p_match_id: matchId });

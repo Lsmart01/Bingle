@@ -5,7 +5,7 @@ import { getProfile } from "@/features/king-of-the-hill/data";
 import { formatLabel, monthYear, shortDate } from "@/features/king-of-the-hill/format";
 import { getViewerId } from "@/shared/auth/test-player";
 
-// A player's profile: for now, their King of the Court crown, badges and crown history.
+// A player's profile: for now, their Champion of the Court crown, badges and crown history.
 // Pass a player id, or nothing to show the person using the app.
 export function ProfileScreen({ playerId }: { playerId?: Promise<string> }) {
   return (

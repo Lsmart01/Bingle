@@ -1,4 +1,4 @@
-// Data shapes for King of the Court. These match the tables in
+// Data shapes for Champion of the Court. These match the tables in
 // supabase/migrations/, so moving from the local file store to Supabase
 // doesn't change any of the code that uses them.
 
@@ -11,6 +11,8 @@ export type Player = {
   name: string;
   /** True for the test players that ship with the app. Remove before launch. */
   isSample: boolean;
+  /** Profile photo (the shared players table's photo_url). Optional until photos exist locally. */
+  photoUrl?: string;
 };
 
 export type Court = {

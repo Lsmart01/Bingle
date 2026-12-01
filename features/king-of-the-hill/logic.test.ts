@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { buildBoard, checkScore, courtRegular, crownChanges, kingOf, winStreak } from "./logic.ts";
+import { buildBoard, checkScore, courtRegular, crownChanges, kingOf, winStreak, winsExpiring, winsToTake } from "./logic.ts";
 import type { Crown, Game } from "./types.ts";
 
 const NOW = new Date("2026-11-24T12:00:00Z");
@@ -81,6 +81,23 @@ test("board: the king keeps first place when exactly level", () => {
   assert.equal(buildBoard(games, "c1", "singles", NOW, "a")[0].key, "a");
 });
 
+test("board: same wins and point difference, whoever got there first ranks higher", () => {
+  const games = [
+    game({ teamA: ["a"], teamB: ["x"], scoreA: 11, scoreB: 5, playedAt: daysAgo(10) }),
+    game({ teamA: ["b"], teamB: ["y"], scoreA: 11, scoreB: 5, playedAt: daysAgo(3) }),
+  ];
+  // a reached 1 win first, so stays ahead even when b holds the paddle
+  assert.equal(buildBoard(games, "c1", "singles", NOW, "b")[0].key, "a");
+});
+
+test("board: on equal wins, better point difference ranks higher before who got there first", () => {
+  const games = [
+    game({ teamA: ["a"], teamB: ["x"], scoreA: 11, scoreB: 9, playedAt: daysAgo(10) }),
+    game({ teamA: ["b"], teamB: ["y"], scoreA: 11, scoreB: 2, playedAt: daysAgo(3) }),
+  ];
+  assert.equal(buildBoard(games, "c1", "singles", NOW)[0].key, "b");
+});
+
 test("crowns: start, move to whoever takes first, and end when no one has won", () => {
   const g1 = [game({ teamA: ["a"], teamB: ["b"], scoreA: 11, scoreB: 3 })];
   assert.deepEqual(crownChanges(g1, [], ["c1"], NOW), [
@@ -137,4 +154,25 @@ test("courtRegular: most confirmed games at the court in 30 days", () => {
   ];
   assert.deepEqual(courtRegular(games, "c1", NOW), { playerIds: ["a"], games: 3 });
   assert.equal(courtRegular(games, "empty", NOW), null);
+});
+
+test("winsToTake: always strictly more wins than the champion", () => {
+  assert.equal(winsToTake(4, 6), 3); // 7 beats 6; 6 would only tie
+  assert.equal(winsToTake(6, 6), 1);
+  assert.equal(winsToTake(0, 1), 2);
+  assert.equal(winsToTake(8, 6), 1); // never less than one
+});
+
+test("winsExpiring: champion wins that leave the 30-day window in the next 7 days", () => {
+  const games = [
+    game({ teamA: ["a"], teamB: ["b"], scoreA: 11, scoreB: 5, playedAt: daysAgo(29) }), // drops this week
+    game({ teamA: ["a"], teamB: ["b"], scoreA: 11, scoreB: 5, playedAt: daysAgo(24) }), // drops this week
+    game({ teamA: ["a"], teamB: ["b"], scoreA: 11, scoreB: 5, playedAt: daysAgo(20) }), // still counts next week
+    game({ teamA: ["b"], teamB: ["a"], scoreA: 11, scoreB: 5, playedAt: daysAgo(28) }), // a loss, not a win
+    game({ teamA: ["a"], teamB: ["b"], scoreA: 11, scoreB: 5, playedAt: daysAgo(35) }), // already gone
+    game({ teamA: ["a"], teamB: ["b"], scoreA: 11, scoreB: 5, playedAt: daysAgo(26), status: "pending" }),
+  ];
+  assert.equal(winsExpiring(games, "c1", "singles", ["a"], NOW), 2);
+  assert.equal(winsExpiring(games, "c1", "singles", ["b"], NOW), 1);
+  assert.equal(winsExpiring(games, "c2", "singles", ["a"], NOW), 0);
 });
