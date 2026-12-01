@@ -10,7 +10,7 @@ import { PendingGames } from "./pending-games";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
-// King of the Court: this is what /hill shows. One leaderboard per court,
+// Champion of the Court: this is what /hill shows. One leaderboard per court,
 // with a Singles / Doubles switch.
 export function HillScreen({ searchParams }: { searchParams: SearchParams }) {
   return (
@@ -31,7 +31,7 @@ async function Hill({ searchParams }: { searchParams: SearchParams }) {
   return (
     <section aria-labelledby="court-name" className="pb-24">
       <div className="rounded-3xl bg-court px-5 pt-5 text-white sm:px-7 sm:pt-6">
-        <p className="text-xs font-bold tracking-[0.12em] text-ball uppercase">King of the Court</p>
+        <p className="text-xs font-bold tracking-[0.12em] text-ball uppercase">Champion of the Court</p>
         <h1 id="court-name" className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
           {view.court.name}
         </h1>

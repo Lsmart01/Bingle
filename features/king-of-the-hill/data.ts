@@ -1,4 +1,4 @@
-// Reads and writes for King of the Court. Server only.
+// Reads and writes for Champion of the Court. Server only.
 // Pages and actions call these; these call the store (local file for now).
 
 import { buildBoard, checkScore, courtRegular, crownChanges, hasFlame, sideKey, winStreak } from "./logic";

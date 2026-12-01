@@ -1,4 +1,4 @@
-// Data shapes for King of the Court. These match the tables in
+// Data shapes for Champion of the Court. These match the tables in
 // supabase/migrations/, so moving from the local file store to Supabase
 // doesn't change any of the code that uses them.
 

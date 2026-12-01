@@ -1,4 +1,4 @@
-// The rules of King of the Court, as plain functions with no database access,
+// The rules of Champion of the Court, as plain functions with no database access,
 // so they're easy to test (see logic.test.ts) and reuse once Supabase is in.
 
 import type { Crown, Format, Game } from "./types";

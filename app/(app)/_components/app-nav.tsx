@@ -5,7 +5,7 @@ import { useSelectedLayoutSegment } from "next/navigation";
 
 // One tab per app feature. Add a tab here when a new feature gets its own page.
 const tabs = [
-  { segment: "hill", href: "/hill", label: "King of the Court" },
+  { segment: "hill", href: "/hill", label: "Champion of the Court" },
   { segment: "events", href: "/events", label: "Live map" },
   { segment: "players", href: "/players", label: "Matchmaking" },
   { segment: "profile", href: "/profile", label: "Profile" },
