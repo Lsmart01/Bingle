@@ -55,15 +55,19 @@ export type BoardRow = {
   wins: number;
   losses: number;
   pointDiff: number;
+  /** When this side reached its current win total: its latest counted win. Null with no wins. */
+  reachedAt: string | null;
 };
 
 /**
  * The leaderboard for one court and format: confirmed games from the last 30
- * days, most wins first, point difference breaking ties.
+ * days. Ties are broken in this order:
  *
- * If the current crown holder is exactly level with someone (same wins and
- * same point difference), the holder stays above them: you have to beat the
- * king to take the crown, not just match them.
+ * 1. Most wins.
+ * 2. Better point difference.
+ * 3. Whoever reached that win total first (the earlier latest win), so
+ *    matching someone late doesn't pass them.
+ * 4. The current champion, then alphabetical, so the order is always stable.
  */
 export function buildBoard(
   games: Game[],
@@ -82,9 +86,18 @@ export function buildBoard(
       [g.teamB, !aWon, g.scoreB - g.scoreA],
     ] as const) {
       const key = sideKey(side);
-      const row = rows.get(key) ?? { key, playerIds: [...side].sort(), wins: 0, losses: 0, pointDiff: 0 };
-      if (won) row.wins += 1;
-      else row.losses += 1;
+      const row = rows.get(key) ?? {
+        key,
+        playerIds: [...side].sort(),
+        wins: 0,
+        losses: 0,
+        pointDiff: 0,
+        reachedAt: null,
+      };
+      if (won) {
+        row.wins += 1;
+        if (row.reachedAt === null || g.playedAt > row.reachedAt) row.reachedAt = g.playedAt;
+      } else row.losses += 1;
       row.pointDiff += diff;
       rows.set(key, row);
     }
@@ -95,10 +108,19 @@ export function buildBoard(
       (a, b) =>
         b.wins - a.wins ||
         b.pointDiff - a.pointDiff ||
+        reachedFirst(a, b) ||
         Number(b.key === currentKingKey) - Number(a.key === currentKingKey) ||
         a.key.localeCompare(b.key),
     )
     .map((row, i) => ({ ...row, rank: i + 1 }));
+}
+
+/** Sorts the side that reached its win total earlier first. Sides with no wins go last. */
+function reachedFirst(a: Omit<BoardRow, "rank">, b: Omit<BoardRow, "rank">): number {
+  if (a.reachedAt === b.reachedAt) return 0;
+  if (a.reachedAt === null) return 1;
+  if (b.reachedAt === null) return -1;
+  return a.reachedAt.localeCompare(b.reachedAt);
 }
 
 /** Who should hold the crown on this board: first place, as long as they've won a game. */

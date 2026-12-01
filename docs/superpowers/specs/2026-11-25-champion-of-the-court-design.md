@@ -266,6 +266,15 @@ Ben restyled the board screen (`/hill`) after seeing it in the app. Where this d
 - "+ Log a game" is a small dark button at the bottom, with extra padding so it never covers the board.
 - Sample players and courts don't show "(sample)" on every name. One small **"Sample data"** tag sits at the top instead.
 
+### Ties (changes the ranking rule above)
+- Order: **most wins → better point difference (+/−) → whoever reached that win total first** (the earlier latest win) → current champion → alphabetical.
+- Replaces "the champion keeps first on an exact tie": "got there first" decides exact ties, which almost always favours the champion anyway.
+- The footnote under the board says: "Most wins ranks first. Ties go to the better +/−, then whoever got there first."
+- "Wins to take it" still counts strictly more wins than the champion, so the number is always enough on its own.
+
+### Expiring wins tip
+- Shown only when **2 or more** of the champion's wins leave the 30-day window in the next 7 days. Wording: "3 of Blair's wins expire this week" (singular "expires" for 1).
+
 ### Photos
 - Avatars show a player's photo when they have one, otherwise initials. Locally this is an optional `photoUrl` on players, matching the shared `players.photo_url`.
 

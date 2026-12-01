@@ -81,6 +81,23 @@ test("board: the king keeps first place when exactly level", () => {
   assert.equal(buildBoard(games, "c1", "singles", NOW, "a")[0].key, "a");
 });
 
+test("board: same wins and point difference, whoever got there first ranks higher", () => {
+  const games = [
+    game({ teamA: ["a"], teamB: ["x"], scoreA: 11, scoreB: 5, playedAt: daysAgo(10) }),
+    game({ teamA: ["b"], teamB: ["y"], scoreA: 11, scoreB: 5, playedAt: daysAgo(3) }),
+  ];
+  // a reached 1 win first, so stays ahead even when b holds the paddle
+  assert.equal(buildBoard(games, "c1", "singles", NOW, "b")[0].key, "a");
+});
+
+test("board: on equal wins, better point difference ranks higher before who got there first", () => {
+  const games = [
+    game({ teamA: ["a"], teamB: ["x"], scoreA: 11, scoreB: 9, playedAt: daysAgo(10) }),
+    game({ teamA: ["b"], teamB: ["y"], scoreA: 11, scoreB: 2, playedAt: daysAgo(3) }),
+  ];
+  assert.equal(buildBoard(games, "c1", "singles", NOW)[0].key, "b");
+});
+
 test("crowns: start, move to whoever takes first, and end when no one has won", () => {
   const g1 = [game({ teamA: ["a"], teamB: ["b"], scoreA: 11, scoreB: 3 })];
   assert.deepEqual(crownChanges(g1, [], ["c1"], NOW), [

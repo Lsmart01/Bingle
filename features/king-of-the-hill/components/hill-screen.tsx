@@ -14,6 +14,9 @@ import "./cotc.css";
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 type Row = HillView["rows"][number];
 
+/** The expiring-wins tip only shows once it's worth mentioning. */
+const MIN_EXPIRING_TO_SHOW = 2;
+
 // Champion of the Court: this is what /hill shows. One leaderboard per court,
 // with a Singles / Doubles switch. Charcoal and gold; gold is only for the champion.
 export function HillScreen({ searchParams }: { searchParams: SearchParams }) {
@@ -36,7 +39,7 @@ async function Hill({ searchParams }: { searchParams: SearchParams }) {
   const court = plain(view.court.name);
 
   return (
-    <section aria-labelledby="court-name" className="mx-auto max-w-xl pb-32">
+    <section aria-labelledby="court-name" className="mx-auto max-w-xl pb-[calc(8rem+env(safe-area-inset-bottom))]">
       <h1 id="court-name" className="sr-only">
         Champion of the Court: {court}
       </h1>
@@ -105,11 +108,11 @@ async function Hill({ searchParams }: { searchParams: SearchParams }) {
       </div>
       <Board view={view} viewerId={viewerId} />
 
-      <p className="mt-3 text-center text-xs text-(--cc-muted)">Most wins ranks first. Ties go to the bigger point difference.</p>
+      <p className="mt-3 text-center text-xs text-(--cc-muted)">Most wins ranks first. Ties go to the better +/−, then whoever got there first.</p>
 
       <CourtRegular view={view} />
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center px-4 pb-5">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex justify-center px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <Link
           href={`/hill/log?court=${encodeURIComponent(view.court.id)}&mode=${format}`}
           className="pointer-events-auto rounded-full border border-(--cc-line) bg-(--cc-card) px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-black/40 hover:border-(--cc-muted)"
@@ -124,7 +127,7 @@ async function Hill({ searchParams }: { searchParams: SearchParams }) {
 function ChampionCard({ view, champ, court }: { view: HillView; champ: Row; court: string }) {
   const days = view.kingSince ? daysSince(view.kingSince) : 0;
   return (
-    <div className="mt-5 flex flex-col items-center rounded-3xl border border-(--cc-gold-line) bg-(--cc-card) p-5 text-center">
+    <div className="mt-5 flex flex-col items-center rounded-3xl border border-(--cc-gold-line) bg-(--cc-card) px-5 pt-5 pb-4 text-center">
       <div className="flex -space-x-3 pr-3 pb-1">
         {champ.players.map((p) => (
           <CourtAvatar key={p.id} name={p.name} photoUrl={p.photoUrl} size={64} champion />
@@ -150,7 +153,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="flex flex-col-reverse items-center">
       <dt className="text-xs whitespace-nowrap text-(--cc-muted)">{label}</dt>
-      <dd className="text-2xl font-extrabold text-white">{value}</dd>
+      <dd className="text-2xl leading-tight font-extrabold text-white">{value}</dd>
     </div>
   );
 }
@@ -188,9 +191,9 @@ function RankCard({ view, champ, viewerId }: { view: HillView; champ: Row; viewe
           <span>Champion · {winsWord(champ.wins)}</span>
         </div>
       </div>
-      {view.champWinsExpiring > 0 && (
+      {view.champWinsExpiring >= MIN_EXPIRING_TO_SHOW && (
         <p className="text-sm text-(--cc-muted)">
-          {view.champWinsExpiring} of {champName}&apos;s wins expire this week
+          {view.champWinsExpiring} of {champName}&apos;s wins {view.champWinsExpiring === 1 ? "expires" : "expire"} this week
         </p>
       )}
       <Link
