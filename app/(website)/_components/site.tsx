@@ -1,8 +1,8 @@
 /* eslint-disable react/no-unescaped-entities -- marketing copy keeps its straight quotes and apostrophes */
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { About } from "./about";
 import { Champion } from "./champion";
 import { EventForm } from "./event-form";
 import { JoinForm } from "./join-form";
@@ -325,46 +325,7 @@ export function Site() {
         {/* ===== ABOUT US ===== */}
         <section className="view" id="about" aria-label="About us" hidden={view !== "about"}>
           <div className="wrap">
-            <p className="kicker">About us</p>
-            <h2>Made by Victoria players, for Victoria players</h2>
-            <div className="voices">
-              <figure>
-                <Image src="/images/theo-young.jpg" alt="Theo Young" width={386} height={518} sizes="80px" />
-                <div>
-                  <blockquote>
-                    "Bink made it effortless to find competition to improve my game, or a partner to complement it."
-                  </blockquote>
-                  <figcaption>Theo Young, semi-pro player</figcaption>
-                </div>
-              </figure>
-              <figure>
-                <Image src="/images/alex-and-johahn.jpg" alt="Alex and Johahn" width={900} height={675} sizes="80px" />
-                <div>
-                  <blockquote>
-                    "I met Johahn using Bink. Since then we've become a dynamic duo that has won tournaments at the 4.5
-                    level."
-                  </blockquote>
-                  <figcaption>Alex, with doubles partner Johahn</figcaption>
-                </div>
-              </figure>
-            </div>
-            <div className="promises">
-              <div>
-                <b>Fair games</b>
-                <span>Matched by level, so every game is fun.</span>
-              </div>
-              <div>
-                <b>People who show up</b>
-                <span>Reviews after every game keep everyone honest.</span>
-              </div>
-              <div>
-                <b>Safe to meet</b>
-                <span>Chat first, play at public courts, report or block anyone.</span>
-              </div>
-            </div>
-            <p className="faq-link">
-              <a href="#faq">Questions? Read the FAQ</a>
-            </p>
+            <About />
           </div>
         </section>
 

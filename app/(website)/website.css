@@ -180,20 +180,45 @@ main{position:absolute;inset:0}
 .no s{color:#8b96a0;text-decoration-thickness:1.5px}
 .no b{color:var(--ball)}
 
-/* ===== ABOUT US: the light pickleball green band ===== */
-#about{background:var(--green);color:#121a21}
-#about .kicker{color:#3f5710}
-.voices{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.6rem}
-figure{margin:0;display:grid;grid-template-columns:5rem 1fr;gap:1.2rem;align-items:start;background:rgba(255,255,255,.5);border:1px solid rgba(18,26,33,.1);border-radius:1rem;padding:1.35rem;min-width:0}
-figure img{width:5rem;height:5rem;border-radius:50%;object-fit:cover;object-position:center 25%}
-blockquote{margin:0;font-family:var(--display);font-weight:600;font-size:1.18rem;letter-spacing:-.01em;line-height:1.32}
-figcaption{margin-top:.7rem;font-size:.85rem;color:#3d4a24}
-.promises{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-top:1.6rem}
-.promises div{border-top:1px solid rgba(18,26,33,.25);padding-top:.9rem}
-.promises b{display:block;font-family:var(--display);font-size:.9rem;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.3rem}
-.promises span{font-size:.9rem;color:#3d4a24}
-.faq-link{margin:1.6rem 0 0}
-.faq-link a{font-family:var(--display);font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;text-underline-offset:4px}
+/* ===== ABOUT US: a story page. One column, rounded photos, the same gap between every block ===== */
+#about{background:var(--night);color:#fff;--ab-soft:#d9dee2;--ab-grey:#a3adb5;--ab-line:rgba(255,255,255,.1)}
+.ab{display:flex;flex-direction:column;gap:clamp(3.5rem,7vw,5.5rem);padding-block:1rem 2rem}
+.ab>*{min-width:0}
+.ab-label{font-size:.74rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ball);margin:0 0 1.1rem}
+/* Photos: the image is a background layer, so a missing file just shows the placeholder underneath */
+.ab-photo{position:relative;border-radius:1.25rem;overflow:hidden;background:radial-gradient(120% 120% at 25% 15%,#222c35,#141a20 70%);isolation:isolate}
+.ab-img{position:absolute;inset:0;z-index:1;background-size:cover;background-position:center}
+.ab-photo::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,transparent 45%,rgba(11,14,18,.85));pointer-events:none}
+.ab-ph{position:absolute;inset:0;display:grid;place-items:center;font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.22)}
+.ab-event .ab-img{background-image:url(/images/about/event.jpg)}
+.ab-team .ab-img{background-image:url(/images/about/team.jpg)}
+.ab-wide{aspect-ratio:16/7}
+/* Title and mission: one centred block */
+.ab-intro{text-align:center;padding-top:clamp(1.5rem,5vw,4rem)}
+.ab-intro .ab-label{max-width:none;margin-bottom:1.25rem}
+.ab-intro h2{text-transform:none;font-size:clamp(2.8rem,7vw,5.75rem);letter-spacing:-.045em;line-height:.98;margin:0 0 clamp(1.75rem,3.5vw,2.75rem)}
+.ab-cap{position:absolute;left:0;bottom:0;z-index:3;margin:0;max-width:none;padding:1.1rem 1.4rem;font-size:.85rem;color:var(--ab-soft)}
+/* Mission and quotes share the softer reading voice */
+.ab-mission{max-width:56rem;margin-inline:auto}
+.ab-mission p,.ab-q blockquote{font-family:var(--sans);font-weight:400;font-size:clamp(1.12rem,1.6vw,1.3rem);line-height:1.6;letter-spacing:-.005em;color:var(--ab-soft);text-wrap:pretty}
+.ab-mission p{max-width:none;margin:0 0 1.3em}
+.ab-mission p:last-child{margin-bottom:0}
+/* Pillars */
+.ab-pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem}
+.ab-pillars>div{border-top:1px solid var(--ab-line);padding-top:1.5rem;min-width:0}
+.ab-icon{display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;background:#1a2129;border:1px solid var(--ab-line);color:var(--ball);margin-bottom:1.1rem}
+.ab-icon svg{width:1.25rem;height:1.25rem}
+.ab-pillars h3{text-transform:none;font-size:1.1rem;letter-spacing:-.01em;margin:0 0 .4rem}
+.ab-pillars p{margin:0;color:var(--ab-grey);font-size:.95rem;text-wrap:pretty}
+/* Quotes */
+.ab-quotes{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}
+.ab-q{background:#141a20;border:1px solid var(--ab-line);border-radius:1.25rem;padding:clamp(1.5rem,3vw,2.2rem);display:flex;flex-direction:column;min-width:0}
+.ab-mark{font-family:var(--italic);font-size:4.4rem;line-height:1;height:2.2rem;color:var(--ball)}
+.ab-q blockquote{margin:.6rem 0 1.6rem;flex:1}
+.ab-who{display:flex;align-items:center;gap:.8rem}
+.ab-who img{width:2.75rem;height:2.75rem;border-radius:50%;object-fit:cover;object-position:center 25%;flex:none}
+.ab-who b{display:block;font-size:.92rem;font-weight:600;color:#fff}
+.ab-who span{font-size:.85rem;color:var(--ab-grey);line-height:1.35}
 
 /* ===== FAQ ===== */
 .qa{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6rem 2.4rem;margin-top:1.8rem}
@@ -250,13 +275,13 @@ figcaption{margin-top:.7rem;font-size:.85rem;color:#3d4a24}
   .view>.wrap{padding-top:6.6rem;justify-content:flex-start}
   #home .wrap{justify-content:center}
   .edge{background:linear-gradient(90deg,rgba(11,14,18,.9),rgba(11,14,18,.65))}
-  .voices,.promises,.qa,.enquiry,.cc,.fp{grid-template-columns:1fr}
+  .qa,.enquiry,.cc,.fp,.ab-pillars,.ab-quotes{grid-template-columns:1fr}
   .fp{gap:3rem;padding-block:.5rem 2.5rem}
   .mp{justify-self:center;width:min(19.5rem,100%)}
   .cc{gap:1.8rem}
   .cc-card{justify-self:stretch;max-width:none}
-  figure{grid-template-columns:4rem 1fr}
-  figure img{width:4rem;height:4rem}
+  .ab-wide{aspect-ratio:4/3}
+  .ab-pillars{gap:1.75rem}
 }
 @media (prefers-reduced-motion:reduce){
   .slide,.view:not([hidden]),.track{animation:none}
