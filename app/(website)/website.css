@@ -129,6 +129,27 @@ main{position:absolute;inset:0}
 .step .n{font-size:.72rem;font-weight:700;letter-spacing:.16em;color:var(--court)}
 .step h3{margin:.35rem 0 .35rem}
 .step p{margin:0;color:var(--muted);font-size:.92rem}
+/* Champion of the Court: a dark panel inside Find Players. Gold only on the label, crown and avatar ring. */
+.cc{--gold:#e5b53e;margin-top:1.6rem;background:var(--night);color:#fff;border-radius:1rem;padding:clamp(1.5rem,3.6vw,2.6rem);display:grid;grid-template-columns:1.15fr .85fr;gap:2.4rem;align-items:center;transition:opacity .5s ease,transform .5s ease}
+@media (prefers-reduced-motion:no-preference){.cc:not(.in){opacity:0;transform:translateY(16px)}}
+.cc>*{min-width:0}
+.cc-label{display:inline-flex;align-items:center;gap:.45rem;font-size:.74rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:0 0 .9rem}
+.cc-label svg{width:1.05rem;height:1.05rem}
+.cc-lead{color:#c3cad1;font-size:1.05rem}
+.cc-steps{list-style:none;margin:1.3rem 0 0;padding:0;display:grid;gap:.7rem;counter-reset:cc;max-width:38rem}
+.cc-steps li{display:grid;grid-template-columns:2rem 1fr;align-items:baseline;color:#dfe4e8;font-size:.95rem;counter-increment:cc}
+.cc-steps li::before{content:counter(cc,decimal-leading-zero);font-family:var(--display);font-size:.74rem;font-weight:700;letter-spacing:.14em;color:#8b96a0}
+.cc-card{justify-self:end;width:100%;max-width:23rem;background:#151b22;border:1px solid rgba(255,255,255,.1);border-radius:1rem;padding:1.4rem;box-shadow:0 20px 44px rgba(0,0,0,.35)}
+.cc-who{display:flex;align-items:center;gap:1.1rem}
+.cc-av{position:relative;flex:none;width:4.2rem;height:4.2rem;border-radius:50%;display:grid;place-items:center;background:#3d5a80;color:#fff;font-family:var(--display);font-weight:700;font-size:1.6rem;box-shadow:0 0 0 3px #151b22,0 0 0 5.5px var(--gold)}
+.cc-badge{position:absolute;top:-.55rem;right:-.5rem;width:1.7rem;height:1.7rem;border-radius:50%;display:grid;place-items:center;background:var(--night);border:1.5px solid var(--gold);color:var(--gold)}
+.cc-badge svg{width:1rem;height:1rem}
+.cc-title{display:block;font-size:.7rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#a3adb5}
+.cc-name{display:block;margin-top:.25rem;font-family:var(--display);font-weight:700;font-size:1.35rem;letter-spacing:-.01em;line-height:1.1}
+.cc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:1.3rem 0 0;padding-top:1.1rem;border-top:1px solid rgba(255,255,255,.1)}
+.cc-stats div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:.2rem;min-width:0}
+.cc-stats dt{font-size:.74rem;color:#a3adb5}
+.cc-stats dd{margin:0;font-family:var(--display);font-weight:700;font-size:1.5rem;line-height:1}
 .no{margin-top:1.6rem;display:flex;flex-wrap:wrap;gap:.5rem 1.6rem;font-family:var(--display);font-weight:600;font-size:1.05rem}
 .no s{color:var(--muted);text-decoration-thickness:1.5px}
 .no b{color:var(--green-ink)}
@@ -203,7 +224,9 @@ figcaption{margin-top:.7rem;font-size:.85rem;color:#3d4a24}
   .view>.wrap{padding-top:6.6rem;justify-content:flex-start}
   #home .wrap{justify-content:center}
   .edge{background:linear-gradient(90deg,rgba(11,14,18,.9),rgba(11,14,18,.65))}
-  .how,.voices,.promises,.qa,.enquiry{grid-template-columns:1fr}
+  .how,.voices,.promises,.qa,.enquiry,.cc{grid-template-columns:1fr}
+  .cc{gap:1.8rem}
+  .cc-card{justify-self:stretch;max-width:none}
   figure{grid-template-columns:4rem 1fr}
   figure img{width:4rem;height:4rem}
 }

@@ -3,6 +3,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Champion } from "./champion";
 import { EventForm } from "./event-form";
 import { JoinForm } from "./join-form";
 
@@ -284,7 +285,8 @@ export function Site() {
                 </div>
               </div>
             </div>
-            <p className="no" aria-label="No buried posts, no mismatched games, no waiting on the sidelines. Just pickleball.">
+            <Champion />
+            <p className="no"aria-label="No buried posts, no mismatched games, no waiting on the sidelines. Just pickleball.">
               <s>Buried posts</s>
               <s>Mismatched games</s>
               <s>Waiting on the sidelines</s>
