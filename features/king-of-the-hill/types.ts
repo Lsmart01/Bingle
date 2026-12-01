@@ -11,6 +11,8 @@ export type Player = {
   name: string;
   /** True for the test players that ship with the app. Remove before launch. */
   isSample: boolean;
+  /** Profile photo (the shared players table's photo_url). Optional until photos exist locally. */
+  photoUrl?: string;
 };
 
 export type Court = {

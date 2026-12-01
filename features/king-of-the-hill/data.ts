@@ -46,7 +46,7 @@ async function loadCurrent(now: Date): Promise<Db> {
 
 // ---------------------------------------------------------------- reads
 
-export type PlayerChip = { id: string; name: string; flame: boolean; crowned: boolean };
+export type PlayerChip = { id: string; name: string; photoUrl?: string; flame: boolean; crowned: boolean };
 
 export type HillView = {
   courts: Court[];
@@ -91,6 +91,7 @@ function chipMaker(db: Db) {
     name: byId.get(id)?.name ?? "Unknown player",
     flame: hasFlame(db.games, id),
     crowned: crowned.has(id),
+    photoUrl: byId.get(id)?.photoUrl,
   });
 }
 

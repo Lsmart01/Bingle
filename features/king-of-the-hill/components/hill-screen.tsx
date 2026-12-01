@@ -127,7 +127,7 @@ function ChampionCard({ view, champ, court }: { view: HillView; champ: Row; cour
     <div className="mt-5 flex flex-col items-center rounded-3xl border border-(--cc-gold-line) bg-(--cc-card) p-5 text-center">
       <div className="flex -space-x-3 pr-3 pb-1">
         {champ.players.map((p) => (
-          <CourtAvatar key={p.id} name={p.name} size={64} champion />
+          <CourtAvatar key={p.id} name={p.name} photoUrl={p.photoUrl} size={64} champion />
         ))}
       </div>
       <p className="mt-4 flex items-center gap-1.5 text-[11px] font-bold tracking-[0.08em] whitespace-nowrap text-(--cc-gold) uppercase">
@@ -250,7 +250,7 @@ function Board({ view, viewerId }: { view: HillView; viewerId: string }) {
                   <div className="flex items-center gap-4">
                     <div className="flex flex-none -space-x-2 pr-1.5">
                       {row.players.map((p) => (
-                        <CourtAvatar key={p.id} name={p.name} size={34} champion={row.isKing} />
+                        <CourtAvatar key={p.id} name={p.name} photoUrl={p.photoUrl} size={34} champion={row.isKing} />
                       ))}
                     </div>
                     <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[15px] leading-snug">
