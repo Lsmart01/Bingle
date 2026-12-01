@@ -1,7 +1,7 @@
 // Reads and writes for Champion of the Court. Server only.
 // Pages and actions call these; these call the store (local file for now).
 
-import { buildBoard, checkScore, courtRegular, crownChanges, hasFlame, sideKey, winStreak } from "./logic";
+import { buildBoard, checkScore, courtRegular, crownChanges, hasFlame, sideKey, winStreak, winsExpiring } from "./logic";
 import { readDb, updateDb, type Db } from "./store";
 import type { Court, Crown, Format, Game, Player } from "./types";
 import type { HillResultStatus, PlayFormat, PlayerCard } from "@/shared/models";
@@ -59,7 +59,18 @@ export type HillView = {
   toConfirm: GameSummary[];
   /** Games the viewer logged that the other side hasn't confirmed yet. */
   waiting: GameSummary[];
+  /** The viewer's best-ranked row on this board, or null if they're not on it. */
+  viewer: HillView["rows"][number] | null;
+  /** Set when the viewer held this board's paddle in the last 7 days and someone else holds it now. */
+  lostTo: PlayerChip[] | null;
+  /** The champion's current win streak (the lower of the two partners' in doubles). */
+  champStreak: number;
+  /** How many of the champion's wins on this board stop counting in the next 7 days. */
+  champWinsExpiring: number;
 };
+
+/** How long after losing the paddle the "took the paddle" card keeps showing. */
+const LOST_CARD_DAYS = 7;
 
 export type GameSummary = {
   id: string;
@@ -118,18 +129,35 @@ export async function getHillView(courtId: string | undefined, format: Format, v
   const newestFirst = (a: Game, b: Game) => b.playedAt.localeCompare(a.playedAt);
   const pending = db.games.filter((g) => g.status === "pending").sort(newestFirst);
 
+  const rows = board.map((r) => ({
+    rank: r.rank,
+    players: r.playerIds.map(chip),
+    wins: r.wins,
+    losses: r.losses,
+    pointDiff: r.pointDiff,
+    isKing: r.key === kingKey,
+  }));
+  const viewer = rows.find((r) => r.players.some((p) => p.id === viewerId)) ?? null;
+  const lostSince = now.getTime() - LOST_CARD_DAYS * 24 * 60 * 60 * 1000;
+  const lostRecently = db.crowns.some(
+    (c) =>
+      c.courtId === court.id &&
+      c.format === format &&
+      c.playerIds.includes(viewerId) &&
+      c.endedAt !== null &&
+      new Date(c.endedAt).getTime() >= lostSince,
+  );
+  const lostTo = crown && !crown.playerIds.includes(viewerId) && lostRecently ? crown.playerIds.map(chip) : null;
+
   return {
     courts: db.courts,
     court,
     format,
-    rows: board.map((r) => ({
-      rank: r.rank,
-      players: r.playerIds.map(chip),
-      wins: r.wins,
-      losses: r.losses,
-      pointDiff: r.pointDiff,
-      isKing: r.key === kingKey,
-    })),
+    viewer,
+    lostTo,
+    champStreak: crown ? Math.min(...crown.playerIds.map((id) => winStreak(db.games, id))) : 0,
+    champWinsExpiring: crown ? winsExpiring(db.games, court.id, format, crown.playerIds, now) : 0,
+    rows,
     kingSince: crown?.startedAt ?? null,
     regular: regular && { players: regular.playerIds.map(chip), games: regular.games },
     toConfirm: pending.filter((g) => g.teamB.includes(viewerId)).map((g) => summarize(db, chip, g)),

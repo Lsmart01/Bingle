@@ -107,6 +107,37 @@ export function kingOf(board: BoardRow[]): BoardRow | null {
   return top && top.wins > 0 ? top : null;
 }
 
+/**
+ * How many more wins guarantee first place, if nothing else changes. Matching
+ * the champion isn't enough (a tie can still go their way), so it's always
+ * one more than the gap.
+ */
+export function winsToTake(myWins: number, champWins: number): number {
+  return Math.max(1, champWins - myWins + 1);
+}
+
+/**
+ * How many of a side's wins on this board leave the 30-day window within the
+ * next `days` days (so stop counting this week, by default).
+ */
+export function winsExpiring(
+  games: Game[],
+  courtId: string,
+  format: Format,
+  playerIds: string[],
+  now: Date,
+  days = 7,
+): number {
+  const key = sideKey(playerIds);
+  const cutoff = (WINDOW_DAYS - days) * DAY_MS;
+  return games.filter((g) => {
+    if (g.status !== "confirmed" || g.courtId !== courtId || g.format !== format || !inWindow(g, now)) return false;
+    const aWon = g.scoreA > g.scoreB;
+    const winners = aWon ? g.teamA : g.teamB;
+    return sideKey(winners) === key && now.getTime() - new Date(g.playedAt).getTime() > cutoff;
+  }).length;
+}
+
 // ---------------------------------------------------------------- crowns
 
 export type CrownChange =

@@ -1,0 +1,20 @@
+/* Champion of the Court colours: charcoal + gold. Always dark. Gold is only
+   for the champion. Scoped to .cotc so the rest of the app keeps the shared
+   Bink tokens. Used from Tailwind as bg-(--cc-card) etc. */
+.cotc {
+  --cc-bg: #0f1114;
+  --cc-card: #1a1d22;
+  --cc-line: #2a2e35;
+  --cc-you: #22252b;
+  --cc-avatar: #2a2e35;
+  --cc-muted: #8a8f98;
+  --cc-gold: #e5b53e;
+  --cc-gold-line: #3a3220;
+  color: #ffffff;
+  color-scheme: dark;
+}
+
+/* The page background changes only while this screen is showing. */
+body:has(.cotc) {
+  background: #0f1114;
+}
