@@ -1,7 +1,7 @@
 # Champion of the Court: design
 
 Date: 2026-11-25 · Status: draft for Ben's approval
-Mockups: `design/champion-of-the-court.html` (open in a browser)
+Mockups: `design/champion-of-the-court.html` (open in a browser). The board's look has since changed: see "The board's look (2026-12-01)" at the end, which wins where they differ.
 Builds on: King of the Court version 1 (`features/king-of-the-hill/`, commit 5a220ed) and the shared Supabase schema merged from `main` (`supabase/migrations/20261124120000_core.sql`).
 
 ## Why
@@ -223,3 +223,51 @@ Ben's decisions on where this doc and `2026-11-24-matchmaking-design.md` (and wh
 14. **Signed-out visitors don't see boards or champions.** They see "Sign in to see who's Champion". A board shows who plays where, and `dev` already hides that from signed-out visitors.
 15. **The profile is matchmaking's profile** (photo, name and age, DUPR, style, formats, home court, play times, streak, bio, Ask to play), with this doc's per-court lines added on top.
 16. **Ask to play stays "Coming soon"** until `dev` is merged, then uses `dev`'s play requests. *(Graeme)*
+
+## The board's look (2026-12-01, built on `cotc-frontend`)
+
+Ben restyled the board screen (`/hill`) after seeing it in the app. Where this differs from the mockups or the sections above, this wins. It covers the look only; the rules above are unchanged.
+
+### Colours: charcoal and gold
+- Always dark, whatever the phone's theme: page `#0F1114`, cards `#1A1D22`, borders `#2A2E35`.
+- Only two text colours: white for names and numbers, grey `#8A8F98` for everything else.
+- **Gold `#E5B53E` is the only colour, and only for the champion**: photo ring, paddle badge and label icon, the "CHAMPION OF" label, the #1 rank number, and a thin dark-gold border (`#3A3220`) on the champion card.
+- Buttons are white with charcoal text. Progress bars are white. Your leaderboard row is `#22252B`.
+- Avatars without a photo are one neutral colour (`#2A2E35`, white initials).
+- Replaces the navy, lime, teal and mint of the mockups on this screen. The rest of the app keeps the shared Bink colours.
+
+### The golden paddle
+- Replaces the tilted paddle tucked on the photo (option A above). It's now a **small round badge on the bottom-right of the photo** that never touches the text.
+- The paddle is drawn to look like a real pickleball paddle: rounded face with an edge guard and a pickleball printed in the middle, metallic gold, short throat, wrapped charcoal grip, gold end cap.
+- The same paddle, upright, is the icon in front of the "CHAMPION OF" label. **No crown icon anywhere** (still an anti-goal).
+
+### Champion card
+- Centred: a big photo (64px) with the gold ring and paddle badge, then the paddle icon and "CHAMPION OF FERNWOOD" in gold, then the name large in white.
+- Three stats in a row, big white numbers with small grey labels: **days as champ**, **record** (e.g. 6–2), **in a row**.
+- Nothing wraps. 20px padding.
+- Doubles: both partners' photos, each with the ring and badge. "In a row" is the lower of the two partners' streaks *(Claude's call)*.
+- The label says **"Champion of [court]" for everyone** until players have a gender locally. King / Queen / Champion (and the doubles plurals) come with the data rebuild.
+
+### Rank card (replaces the nudge card's layout)
+- Shown when you're on the board and aren't the champion.
+- One-line headline: **"You're #3 · 2 wins to take it"**. In doubles: "You and Emery are #3 · …". The number is still the wins that guarantee first (strictly more than the champion).
+- A white progress bar of your wins against the champion's, with "You · X wins" and "Champion · Y wins" under it.
+- **One tip line at most**: "3 of Blair's wins expire this week", shown only when it's true. The "hasn't played in 9 days" and "Next up: Sam is 1 win ahead" lines are dropped.
+- A big white **Find a game** button, which opens the matchmaking Players tab (`/players`). *(Claude's call on where it goes.)*
+- Lost paddle: the headline becomes "Jordan took the paddle · 2 wins to take it back". For now it shows for 7 days after you lose it *(Claude's call)*. "Next time you open the board" tracking comes with the celebration work.
+
+### Leaderboard
+- Gold #1 rank number and gold ring on the #1 avatar, with the paddle badge clear of the name.
+- More space between rows. Your row is highlighted, with "(you)" after your name.
+- The "3 in a row" streak tag is a grey outlined chip (gold is only for the champion).
+
+### Page layout
+- No big court title (the court pills show it). Court pills are small and quiet; the Singles / Doubles switch is the stronger control.
+- "+ Log a game" is a small dark button at the bottom, with extra padding so it never covers the board.
+- Sample players and courts don't show "(sample)" on every name. One small **"Sample data"** tag sits at the top instead.
+
+### Photos
+- Avatars show a player's photo when they have one, otherwise initials. Locally this is an optional `photoUrl` on players, matching the shared `players.photo_url`.
+
+### Still to do (unchanged from above)
+Mixed games on the doubles board, King / Queen titles from gender, the data reshape and 24-hour counting, hidden players, per-court streaks, the celebration, tapping into profiles, and the "you'd move to #N" line after logging.
