@@ -8,6 +8,46 @@ import { EventForm } from "./event-form";
 import { JoinForm } from "./join-form";
 import { MatchPhone } from "./match-phone";
 
+// Find Players steps, each with a small example of what it looks like in the app.
+const FP_STEPS = [
+  {
+    n: "01",
+    title: "Tell us your game",
+    desc: "Your level, format, and the nights you're free.",
+    ex: (
+      <div className="fp-ex" aria-hidden="true">
+        <span className="on">3.5</span>
+        <span>Doubles</span>
+        <span>Social</span>
+        <span>Tue + Thu evenings</span>
+      </div>
+    ),
+  },
+  {
+    n: "02",
+    title: "Get matched",
+    desc: "See players who fit, or join a drop‑in near you.",
+    ex: (
+      <div className="fp-ex" aria-hidden="true">
+        <span>Player match · 3.5</span>
+        <span>Tuesday drop-in</span>
+        <span className="on">You're in</span>
+      </div>
+    ),
+  },
+  {
+    n: "03",
+    title: "Show up and play",
+    desc: "Chat, meet at the court, and log your score.",
+    ex: (
+      <div className="fp-ex fp-chat" aria-hidden="true">
+        <span>See you at 6?</span>
+        <span className="me">I'll bring balls</span>
+      </div>
+    ),
+  },
+];
+
 const VIEWS = ["home", "events", "players", "about", "faq", "join"] as const;
 type View = (typeof VIEWS)[number];
 
@@ -255,16 +295,13 @@ export function Site() {
                   like you and are free when&nbsp;you&nbsp;are.
                 </p>
                 <ol className="fp-steps">
-                  {[
-                    ["01", "Tell us your game", "Your level, format, and the nights you're free."],
-                    ["02", "Get matched", "See players who fit, or join a drop‑in near you."],
-                    ["03", "Play and climb", "Log your games and become champion of your court."],
-                  ].map(([n, title, desc]) => (
+                  {FP_STEPS.map(({ n, title, desc, ex }) => (
                     <li key={n}>
                       <span className="fp-n">{n}</span>
                       <div>
                         <h3>{title}</h3>
                         <p>{desc}</p>
+                        {ex}
                       </div>
                     </li>
                   ))}

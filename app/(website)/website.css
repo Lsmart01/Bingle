@@ -128,6 +128,13 @@ main{position:absolute;inset:0}
 .fp-n{font-family:var(--display);font-size:.82rem;font-weight:700;letter-spacing:.08em;color:var(--ball)}
 .fp-steps h3{text-transform:none;font-size:1.08rem;letter-spacing:-.01em;margin:0 0 .3rem}
 .fp-steps p{margin:0;color:var(--fp-grey);font-size:.95rem;text-wrap:pretty}
+/* Small examples under each step: outline pills, lime when selected; chat bubbles for step 03 */
+.fp-ex{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.75rem}
+.fp-ex span{font-size:.72rem;line-height:1.2;color:var(--fp-grey);padding:.26rem .6rem;border:1px solid rgba(255,255,255,.16);border-radius:999px;white-space:nowrap}
+.fp-ex span.on{background:var(--ball);border-color:var(--ball);color:#121a21;font-weight:600}
+.fp-chat{flex-direction:column;align-items:flex-start;max-width:15rem}
+.fp-chat span{border-radius:.9rem .9rem .9rem .25rem;background:#1c242c;border-color:transparent;color:#dfe4e8;font-size:.76rem;padding:.4rem .75rem}
+.fp-chat span.me{align-self:flex-end;border-radius:.9rem .9rem .25rem .9rem;background:var(--ball);color:#121a21;font-weight:600}
 /* Phone mockup */
 .mp{width:19.5rem;padding:.55rem;border-radius:2.9rem;background:#1c242c;border:1px solid rgba(255,255,255,.12);box-shadow:0 40px 80px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.4)}
 .mp-screen{position:relative;border-radius:2.4rem;background:#0b0e12;padding:2.6rem .85rem 1rem;overflow:hidden}
