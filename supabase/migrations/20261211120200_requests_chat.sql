@@ -1,69 +1,15 @@
--- Crews, games, requests (join a crew, join a game, or play with a player)
--- and in-app chat.
+-- Migration 3 of 3: requests and chat.
 --
--- Anything that touches more than one table (accepting a request adds you to
--- the game and its chat) goes through a function below, so it all happens at
--- once and can't overfill a game. Those functions check who's calling
--- themselves, then run with full rights.
-
--- ---------------------------------------------------------------------------
--- Crews: standing groups of 2–3 looking to make 4
--- ---------------------------------------------------------------------------
-
-create table public.crews (
-  id            uuid primary key default gen_random_uuid(),
-  name          text not null check (char_length(btrim(name)) between 1 and 40),
-  home_court_id uuid not null references public.courts (id),
-  format        public.play_format not null,
-  play_style    public.play_style not null,
-  play_times    public.time_slots,
-  is_open       boolean not null default true,  -- still looking
-  guest_count   int not null default 0 check (guest_count between 0 and 3),  -- regulars not on Bink
-  created_by    uuid references public.players (id) on delete set null,
-  created_at    timestamptz not null default now()
-);
-
-create table public.crew_members (
-  crew_id   uuid not null references public.crews (id) on delete cascade,
-  player_id uuid not null references public.players (id) on delete cascade,
-  joined_at timestamptz not null default now(),
-  primary key (crew_id, player_id)
-);
-create index crew_members_player on public.crew_members (player_id);
-
--- ---------------------------------------------------------------------------
--- Games: one-off sessions that need 1–3 more players
--- ---------------------------------------------------------------------------
-
-create table public.games (
-  id           uuid primary key default gen_random_uuid(),
-  court_id     uuid not null references public.courts (id),
-  starts_at    timestamptz not null,
-  format       public.play_format not null,
-  target_level numeric(2, 1) check (target_level between 2.0 and 8.0),
-  play_style   public.play_style,
-  note         text check (char_length(note) <= 150),
-  host_id      uuid not null references public.players (id) on delete cascade,
-  guest_count  int not null default 0 check (guest_count between 0 and 3),  -- already playing, not on Bink
-  cancelled_at timestamptz,
-  created_at   timestamptz not null default now()
-);
-create index games_upcoming on public.games (starts_at) where cancelled_at is null;
-create index games_court on public.games (court_id, starts_at);
-
-create table public.game_players (
-  game_id   uuid not null references public.games (id) on delete cascade,
-  player_id uuid not null references public.players (id) on delete cascade,
-  joined_at timestamptz not null default now(),
-  primary key (game_id, player_id)
-);
-create index game_players_player on public.game_players (player_id);
-
--- Singles is 2 players, doubles and mixed are 4.
-create function private.game_capacity(f public.play_format) returns int
-language sql immutable set search_path = '' as $$
-  select case when f = 'singles' then 2 else 4 end;
-$$;
+-- Runs last, because a request points at a game, a crew or a player, and a
+-- chat belongs to a game, a crew or a pair of players. One table holds every
+-- ask: join a game, join a crew, or ask a player to play. Accepting one adds
+-- the player and opens or joins the chat.
+--
+-- The game, crew and profile read functions are here too, because they show
+-- your request status and the chat id.
+--
+-- Split on 2026-12-11 from the original three migrations with no change to the
+-- resulting schema.
 
 -- ---------------------------------------------------------------------------
 -- Requests: ask to join a crew or game, or ask a player to play
@@ -132,16 +78,6 @@ create index messages_conversation on public.messages (conversation_id, id desc)
 -- Helpers used by the access rules (they read past RLS, so they're private)
 -- ---------------------------------------------------------------------------
 
-create function private.is_game_player(g uuid) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.game_players where game_id = g and player_id = (select auth.uid()));
-$$;
-
-create function private.is_crew_member(c uuid) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.crew_members where crew_id = c and player_id = (select auth.uid()));
-$$;
-
 create function private.is_conversation_member(c uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.conversation_members where conversation_id = c and player_id = (select auth.uid()));
@@ -167,42 +103,18 @@ language sql stable security definer set search_path = '' as $$
   );
 $$;
 
-revoke execute on function private.is_game_player(uuid), private.is_crew_member(uuid),
-  private.is_conversation_member(uuid), private.can_post(uuid), private.game_capacity(public.play_format)
-  from public;
-grant execute on function private.is_game_player(uuid), private.is_crew_member(uuid),
-  private.is_conversation_member(uuid), private.can_post(uuid), private.game_capacity(public.play_format)
-  to anon, authenticated;
+revoke execute on function private.is_conversation_member(uuid), private.can_post(uuid) from public;
+grant execute on function private.is_conversation_member(uuid), private.can_post(uuid) to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Access rules
 -- ---------------------------------------------------------------------------
 
-alter table public.crews enable row level security;
-alter table public.crew_members enable row level security;
-alter table public.games enable row level security;
-alter table public.game_players enable row level security;
+
 alter table public.join_requests enable row level security;
 alter table public.conversations enable row level security;
 alter table public.conversation_members enable row level security;
 alter table public.messages enable row level security;
-
--- Signed-out visitors can browse, so crews and upcoming games are public.
-create policy "Anyone can read crews" on public.crews
-  for select to anon, authenticated using (true);
-create policy "Anyone can read crew members" on public.crew_members
-  for select to anon, authenticated using (true);
-create policy "Members edit their crew" on public.crews
-  for update to authenticated using (private.is_crew_member(id)) with check (private.is_crew_member(id));
-
-create policy "Anyone reads upcoming games; players read their own" on public.games
-  for select to anon, authenticated
-  using ((cancelled_at is null and starts_at > now()) or private.is_game_player(id));
-create policy "Anyone reads players of games they can see" on public.game_players
-  for select to anon, authenticated
-  using (exists (select 1 from public.games g where g.id = game_id));
-create policy "Hosts edit their game" on public.games
-  for update to authenticated using (host_id = (select auth.uid())) with check (host_id = (select auth.uid()));
 
 create policy "Players see requests they sent or that are for them" on public.join_requests
   for select to authenticated
@@ -230,19 +142,15 @@ create policy "Members post where they're allowed" on public.messages
   with check (sender_id = (select auth.uid()) and private.can_post(conversation_id));
 
 -- Table privileges: reading is governed by the policies above. All writes go
--- through the functions below, except editing a crew or game and sending a
--- message, which are limited to these columns.
-revoke all on public.crews, public.crew_members, public.games, public.game_players,
-  public.join_requests, public.conversations, public.conversation_members, public.messages
+-- through the functions below, except sending a message, which is limited to
+-- these columns.
+revoke all on public.join_requests, public.conversations, public.conversation_members, public.messages
   from anon, authenticated;
-grant select on public.crews, public.crew_members, public.games, public.game_players to anon, authenticated;
 grant select on public.join_requests, public.conversations, public.conversation_members, public.messages
   to authenticated;
 -- The public read functions mention these tables, so signed-out visitors need
 -- the privilege to run them. With no policy for anon they still see no rows.
 grant select on public.join_requests, public.conversations to anon;
-grant update (name, home_court_id, format, play_style, play_times, is_open) on public.crews to authenticated;
-grant update (starts_at, target_level, play_style, note) on public.games to authenticated;
 grant insert (conversation_id, body) on public.messages to authenticated;
 
 -- Live chat: Supabase Realtime streams new messages to members (it applies the
@@ -257,21 +165,6 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- Internal helpers for the write functions
 -- ---------------------------------------------------------------------------
-
--- The signed-in player, or an error if not signed in / no profile yet.
-create function private.require_player() returns uuid
-language plpgsql stable security definer set search_path = '' as $$
-declare
-  me uuid := auth.uid();
-begin
-  if me is null then
-    raise exception 'Sign in first.' using errcode = '42501';
-  end if;
-  if not exists (select 1 from public.players where id = me) then
-    raise exception 'Finish your profile first.' using errcode = '42501';
-  end if;
-  return me;
-end $$;
 
 create function private.add_to_conversation(c uuid, p uuid) returns void
 language sql security definer set search_path = '' as $$
@@ -294,141 +187,7 @@ begin
   return conv;
 end $$;
 
-revoke execute on function private.require_player(), private.add_to_conversation(uuid, uuid),
-  private.open_direct_chat(uuid, uuid) from public;
-
--- ---------------------------------------------------------------------------
--- Games
--- ---------------------------------------------------------------------------
-
-create function public.create_game(
-  p_court_id uuid,
-  p_starts_at timestamptz,
-  p_format public.play_format,
-  p_target_level numeric default null,
-  p_play_style public.play_style default null,
-  p_note text default null,
-  p_guest_count int default 0
-) returns uuid
-language plpgsql security definer set search_path = '' as $$
-declare
-  me uuid := private.require_player();
-  new_id uuid;
-  conv uuid;
-begin
-  if p_starts_at <= now() then
-    raise exception 'A game has to start in the future.' using errcode = 'check_violation';
-  end if;
-  if 1 + coalesce(p_guest_count, 0) >= private.game_capacity(p_format) then
-    raise exception 'That game is already full.' using errcode = 'check_violation';
-  end if;
-
-  insert into public.games (court_id, starts_at, format, target_level, play_style, note, host_id, guest_count)
-  values (p_court_id, p_starts_at, p_format, p_target_level, p_play_style, nullif(btrim(p_note), ''), me,
-          coalesce(p_guest_count, 0))
-  returning id into new_id;
-
-  insert into public.game_players (game_id, player_id) values (new_id, me);
-  insert into public.conversations (kind, game_id) values ('game', new_id) returning id into conv;
-  perform private.add_to_conversation(conv, me);
-  return new_id;
-end $$;
-
-create function public.cancel_game(p_game_id uuid) returns boolean
-language plpgsql security definer set search_path = '' as $$
-declare
-  me uuid := private.require_player();
-begin
-  update public.games set cancelled_at = now()
-   where id = p_game_id and host_id = me and cancelled_at is null;
-  if not found then
-    raise exception 'Only the host can cancel this game.' using errcode = '42501';
-  end if;
-  update public.join_requests set status = 'declined', responded_at = now()
-   where game_id = p_game_id and status = 'pending';
-  return true;
-end $$;
-
-create function public.leave_game(p_game_id uuid) returns boolean
-language plpgsql security definer set search_path = '' as $$
-declare
-  me uuid := private.require_player();
-begin
-  if exists (select 1 from public.games where id = p_game_id and host_id = me) then
-    raise exception 'Hosts can''t leave their own game. Cancel it instead.' using errcode = 'check_violation';
-  end if;
-  delete from public.game_players where game_id = p_game_id and player_id = me;
-  if not found then
-    raise exception 'You''re not in this game.' using errcode = 'check_violation';
-  end if;
-  delete from public.conversation_members
-   where player_id = me and conversation_id = (select id from public.conversations where game_id = p_game_id);
-  return true;
-end $$;
-
--- ---------------------------------------------------------------------------
--- Crews
--- ---------------------------------------------------------------------------
-
-create function public.create_crew(
-  p_name text,
-  p_home_court_id uuid,
-  p_format public.play_format,
-  p_play_style public.play_style,
-  p_play_times text[] default '{}',
-  p_guest_count int default 1
-) returns uuid
-language plpgsql security definer set search_path = '' as $$
-declare
-  me uuid := private.require_player();
-  new_id uuid;
-  conv uuid;
-begin
-  -- A crew starts with 2 or 3 people (you plus regulars who aren't on Bink).
-  if coalesce(p_guest_count, 0) not between 1 and 2 then
-    raise exception 'A crew starts with 2 or 3 players: you plus 1 or 2 others.' using errcode = 'check_violation';
-  end if;
-
-  insert into public.crews (name, home_court_id, format, play_style, play_times, guest_count, created_by)
-  values (btrim(p_name), p_home_court_id, p_format, p_play_style, coalesce(p_play_times, '{}'), p_guest_count, me)
-  returning id into new_id;
-
-  insert into public.crew_members (crew_id, player_id) values (new_id, me);
-  insert into public.conversations (kind, crew_id) values ('crew', new_id) returning id into conv;
-  perform private.add_to_conversation(conv, me);
-  return new_id;
-end $$;
-
-create function public.set_crew_open(p_crew_id uuid, p_is_open boolean) returns boolean
-language plpgsql security definer set search_path = '' as $$
-declare
-  me uuid := private.require_player();
-begin
-  if not exists (select 1 from public.crew_members where crew_id = p_crew_id and player_id = me) then
-    raise exception 'Only crew members can change this.' using errcode = '42501';
-  end if;
-  update public.crews set is_open = p_is_open where id = p_crew_id;
-  return true;
-end $$;
-
-create function public.leave_crew(p_crew_id uuid) returns boolean
-language plpgsql security definer set search_path = '' as $$
-declare
-  me uuid := private.require_player();
-begin
-  perform 1 from public.crews where id = p_crew_id for update;
-  delete from public.crew_members where crew_id = p_crew_id and player_id = me;
-  if not found then
-    raise exception 'You''re not in this crew.' using errcode = 'check_violation';
-  end if;
-  delete from public.conversation_members
-   where player_id = me and conversation_id = (select id from public.conversations where crew_id = p_crew_id);
-  -- The last Bink member leaving ends the crew.
-  if not exists (select 1 from public.crew_members where crew_id = p_crew_id) then
-    delete from public.crews where id = p_crew_id;
-  end if;
-  return true;
-end $$;
+revoke execute on function private.add_to_conversation(uuid, uuid), private.open_direct_chat(uuid, uuid) from public;
 
 -- ---------------------------------------------------------------------------
 -- Requests
@@ -633,49 +392,8 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- Blocking
+-- Chat
 -- ---------------------------------------------------------------------------
-
-create function public.block_player(p_player_id uuid) returns boolean
-language plpgsql security definer set search_path = '' as $$
-declare
-  me uuid := private.require_player();
-begin
-  if p_player_id = me then
-    raise exception 'You can''t block yourself.' using errcode = 'check_violation';
-  end if;
-  insert into public.blocks (blocker_id, blocked_id) values (me, p_player_id) on conflict do nothing;
-  -- Their pending requests to you, your games and your crews are declined.
-  update public.join_requests r set status = 'declined', responded_at = now()
-   where r.requester_id = p_player_id and r.status = 'pending'
-     and (r.player_id = me
-          or r.game_id in (select id from public.games where host_id = me)
-          or r.crew_id in (select crew_id from public.crew_members where player_id = me));
-  return true;
-end $$;
-
-create function public.unblock_player(p_player_id uuid) returns boolean
-language plpgsql security definer set search_path = '' as $$
-declare
-  me uuid := private.require_player();
-begin
-  delete from public.blocks where blocker_id = me and blocked_id = p_player_id;
-  return found;
-end $$;
-
--- ---------------------------------------------------------------------------
--- Activity and chat
--- ---------------------------------------------------------------------------
-
--- Call when the player opens the app.
-create function public.touch_last_active() returns boolean
-language plpgsql security definer set search_path = '' as $$
-declare
-  me uuid := private.require_player();
-begin
-  update public.players set last_active_at = now() where id = me;
-  return true;
-end $$;
 
 -- Runs as the caller, so the message rules above decide whether it's allowed.
 create function public.send_message(p_conversation_id uuid, p_body text) returns bigint
@@ -691,22 +409,178 @@ end $$;
 
 -- Only signed-in users can call the write functions.
 revoke execute on function
-  public.create_game(uuid, timestamptz, public.play_format, numeric, public.play_style, text, int),
-  public.cancel_game(uuid), public.leave_game(uuid),
-  public.create_crew(text, uuid, public.play_format, public.play_style, text[], int),
-  public.set_crew_open(uuid, boolean), public.leave_crew(uuid),
   public.request_to_join_game(uuid), public.request_to_join_crew(uuid), public.request_to_play(uuid),
-  public.cancel_request(uuid), public.respond_to_request(uuid, boolean),
-  public.block_player(uuid), public.unblock_player(uuid),
-  public.touch_last_active(), public.send_message(uuid, text)
+  public.cancel_request(uuid), public.respond_to_request(uuid, boolean), public.send_message(uuid, text)
   from public, anon;
 grant execute on function
-  public.create_game(uuid, timestamptz, public.play_format, numeric, public.play_style, text, int),
-  public.cancel_game(uuid), public.leave_game(uuid),
-  public.create_crew(text, uuid, public.play_format, public.play_style, text[], int),
-  public.set_crew_open(uuid, boolean), public.leave_crew(uuid),
   public.request_to_join_game(uuid), public.request_to_join_crew(uuid), public.request_to_play(uuid),
-  public.cancel_request(uuid), public.respond_to_request(uuid, boolean),
-  public.block_player(uuid), public.unblock_player(uuid),
-  public.touch_last_active(), public.send_message(uuid, text)
+  public.cancel_request(uuid), public.respond_to_request(uuid, boolean), public.send_message(uuid, text)
   to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Reads
+-- ---------------------------------------------------------------------------
+
+-- One game, with its players' cards. Null if the game doesn't exist or the
+-- caller can't see it.
+create function public.game_detail(p_game_id uuid) returns jsonb
+language sql stable security invoker set search_path = '' as $$
+  select jsonb_build_object(
+    'id', g.id, 'starts_at', g.starts_at, 'format', g.format, 'target_level', g.target_level,
+    'play_style', g.play_style, 'note', g.note, 'host_id', g.host_id, 'guest_count', g.guest_count,
+    'cancelled_at', g.cancelled_at,
+    'court', jsonb_build_object('id', ct.id, 'name', ct.name, 'area', ct.area, 'address', ct.address),
+    'players', coalesce((
+      select jsonb_agg(to_jsonb(c) || jsonb_build_object('is_host', c.id = g.host_id) order by gp.joined_at)
+      from public.game_players gp join public.player_cards c on c.id = gp.player_id
+      where gp.game_id = g.id
+    ), '[]'),
+    -- Only the people *you* blocked, for the "Are you sure?" warning.
+    'blocked_player_names', coalesce((
+      select jsonb_agg(c.name)
+      from public.game_players gp
+      join public.player_cards c on c.id = gp.player_id
+      join public.blocks b on b.blocked_id = gp.player_id and b.blocker_id = (select auth.uid())
+      where gp.game_id = g.id
+    ), '[]'),
+    'my_request_status', (
+      select r.status from public.join_requests r
+      where r.game_id = g.id and r.requester_id = (select auth.uid())
+      order by r.created_at desc limit 1
+    ),
+    'conversation_id', (select conv.id from public.conversations conv where conv.game_id = g.id)
+  )
+  from public.games g
+  join public.courts ct on ct.id = g.court_id
+  where g.id = p_game_id;
+$$;
+
+-- One crew, with its members' cards.
+create function public.crew_detail(p_crew_id uuid) returns jsonb
+language sql stable security invoker set search_path = '' as $$
+  select jsonb_build_object(
+    'id', cr.id, 'name', cr.name, 'format', cr.format, 'play_style', cr.play_style,
+    'play_times', to_jsonb(cr.play_times::text[]), 'is_open', cr.is_open, 'guest_count', cr.guest_count,
+    'court', jsonb_build_object('id', ct.id, 'name', ct.name, 'area', ct.area, 'address', ct.address),
+    'members', coalesce((
+      select jsonb_agg(to_jsonb(c) order by m.joined_at)
+      from public.crew_members m join public.player_cards c on c.id = m.player_id
+      where m.crew_id = cr.id
+    ), '[]'),
+    'blocked_player_names', coalesce((
+      select jsonb_agg(c.name)
+      from public.crew_members m
+      join public.player_cards c on c.id = m.player_id
+      join public.blocks b on b.blocked_id = m.player_id and b.blocker_id = (select auth.uid())
+      where m.crew_id = cr.id
+    ), '[]'),
+    'my_request_status', (
+      select r.status from public.join_requests r
+      where r.crew_id = cr.id and r.requester_id = (select auth.uid())
+      order by r.created_at desc limit 1
+    ),
+    'conversation_id', (select conv.id from public.conversations conv where conv.crew_id = cr.id)
+  )
+  from public.crews cr
+  join public.courts ct on ct.id = cr.home_court_id
+  where cr.id = p_crew_id;
+$$;
+
+-- One player's profile. Null if they don't exist or one of you blocked the other.
+-- Their courts are empty unless they let you see them (see player_cards).
+create function public.player_profile(p_player_id uuid) returns jsonb
+language sql stable security invoker set search_path = '' as $$
+  select to_jsonb(c) || jsonb_build_object(
+    'courts', coalesce((
+      select jsonb_agg(jsonb_build_object('id', ct.id, 'name', ct.name, 'is_home', ct.id = c.home_court_id)
+                       order by ct.id = c.home_court_id desc, ct.name)
+      from public.courts ct
+      where ct.id = any (c.court_ids)
+    ), '[]'),
+    'hill_streaks', coalesce((
+      select jsonb_agg(jsonb_build_object('court_id', h.court_id, 'court_name', ct.name, 'streak', h.streak))
+      from public.hill_streaks h join public.courts ct on ct.id = h.court_id
+      where h.player_id = c.id
+    ), '[]'),
+    'my_request_status', (
+      select r.status from public.join_requests r
+      where r.player_id = c.id and r.requester_id = (select auth.uid())
+      order by r.created_at desc limit 1
+    )
+  )
+  from public.directory_players c
+  where c.id = p_player_id;
+$$;
+
+-- Requests waiting on you (incoming) and ones you've sent (outgoing).
+create function public.my_requests() returns jsonb
+language sql stable security invoker set search_path = '' as $$
+  with mine as (
+    select r.*,
+      case when r.game_id is not null then 'game' when r.crew_id is not null then 'crew' else 'player' end as target_kind
+    from public.join_requests r
+  )
+  select jsonb_build_object(
+    'incoming', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', r.id, 'target_kind', r.target_kind, 'game_id', r.game_id, 'crew_id', r.crew_id,
+        'created_at', r.created_at, 'requester', to_jsonb(c)) order by r.created_at)
+      from mine r join public.player_cards c on c.id = r.requester_id
+      where r.status = 'pending' and r.requester_id <> (select auth.uid())
+    ), '[]'),
+    'outgoing', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', r.id, 'target_kind', r.target_kind, 'game_id', r.game_id, 'crew_id', r.crew_id,
+        'player_id', r.player_id, 'status', r.status, 'created_at', r.created_at) order by r.created_at desc)
+      from mine r
+      where r.requester_id = (select auth.uid())
+    ), '[]')
+  );
+$$;
+
+-- Your conversations, newest activity first.
+create function public.my_conversations() returns jsonb
+language sql stable security invoker set search_path = '' as $$
+  select coalesce(jsonb_agg(x.j order by x.last_at desc nulls last), '[]')
+  from (
+    select
+      jsonb_build_object(
+        'id', conv.id, 'kind', conv.kind, 'game_id', conv.game_id, 'crew_id', conv.crew_id,
+        'can_post', private.can_post(conv.id),
+        'members', coalesce((
+          select jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'photo_url', c.photo_url))
+          from public.conversation_members m join public.player_cards c on c.id = m.player_id
+          where m.conversation_id = conv.id
+        ), '[]'),
+        'last_message', (
+          select jsonb_build_object('id', msg.id, 'sender_id', msg.sender_id, 'body', msg.body, 'sent_at', msg.sent_at)
+          from public.messages msg where msg.conversation_id = conv.id
+          order by msg.id desc limit 1
+        )
+      ) as j,
+      (select max(msg.sent_at) from public.messages msg where msg.conversation_id = conv.id) as last_at
+    from public.conversations conv
+  ) x;
+$$;
+
+-- Messages in a conversation, oldest first. Pass p_before (a message id) to
+-- page back through older ones.
+create function public.get_messages(p_conversation_id uuid, p_before bigint default null, p_limit int default 50)
+returns jsonb
+language sql stable security invoker set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', m.id, 'sender_id', m.sender_id, 'body', m.body, 'sent_at', m.sent_at) order by m.id), '[]')
+  from (
+    select * from public.messages
+    where conversation_id = p_conversation_id and (p_before is null or id < p_before)
+    order by id desc
+    limit least(greatest(p_limit, 1), 200)
+  ) m;
+$$;
+
+revoke execute on function public.my_requests(), public.my_conversations(),
+  public.get_messages(uuid, bigint, int) from public, anon;
+grant execute on function public.my_requests(), public.my_conversations(),
+  public.get_messages(uuid, bigint, int) to authenticated;
+grant execute on function public.game_detail(uuid), public.crew_detail(uuid), public.player_profile(uuid)
+  to anon, authenticated;

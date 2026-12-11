@@ -2,7 +2,7 @@
 
 Date: 2026-11-25 · Status: draft for Ben's approval
 Mockups: `design/champion-of-the-court.html` (open in a browser). The board's look has since changed: see "The board's look (2026-12-01)" at the end, which wins where they differ.
-Builds on: King of the Court version 1 (`features/king-of-the-hill/`, commit 5a220ed) and the shared Supabase schema merged from `main` (`supabase/migrations/20261124120000_core.sql`).
+Builds on: King of the Court version 1 (`features/king-of-the-hill/`, commit 5a220ed) and the shared Supabase schema merged from `main` (`supabase/migrations/20261124120000_core.sql`, now `20261211120000_courts_players.sql`).
 
 ## Why
 

@@ -1,3 +1,13 @@
+-- Migration 1 of 3: courts and players.
+--
+-- Runs first: games, crews, requests and chat all point at courts and players.
+-- Also holds blocking, the player functions (block, unblock, last active), the
+-- read functions that only need these tables, and Champion of the Court's
+-- tables, which only need courts and players.
+--
+-- Split on 2026-12-11 from the original three migrations with no change to the
+-- resulting schema.
+
 -- Bink core: courts, players, the courts they play at, blocking, and the
 -- king-of-the-hill tables matchmaking reads from.
 --
@@ -474,3 +484,128 @@ grant execute on function
   public.record_hill_match(uuid, public.play_format, uuid[], uuid[], text, timestamptz),
   public.confirm_hill_match(uuid), public.dispute_hill_match(uuid)
   to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Internal helper for the write functions
+-- ---------------------------------------------------------------------------
+
+-- The signed-in player, or an error if not signed in / no profile yet.
+create function private.require_player() returns uuid
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then
+    raise exception 'Sign in first.' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.players where id = me) then
+    raise exception 'Finish your profile first.' using errcode = '42501';
+  end if;
+  return me;
+end $$;
+
+revoke execute on function private.require_player() from public;
+
+-- ---------------------------------------------------------------------------
+-- Blocking
+-- ---------------------------------------------------------------------------
+
+create function public.block_player(p_player_id uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := private.require_player();
+begin
+  if p_player_id = me then
+    raise exception 'You can''t block yourself.' using errcode = 'check_violation';
+  end if;
+  insert into public.blocks (blocker_id, blocked_id) values (me, p_player_id) on conflict do nothing;
+  -- Their pending requests to you, your games and your crews are declined.
+  update public.join_requests r set status = 'declined', responded_at = now()
+   where r.requester_id = p_player_id and r.status = 'pending'
+     and (r.player_id = me
+          or r.game_id in (select id from public.games where host_id = me)
+          or r.crew_id in (select crew_id from public.crew_members where player_id = me));
+  return true;
+end $$;
+
+create function public.unblock_player(p_player_id uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := private.require_player();
+begin
+  delete from public.blocks where blocker_id = me and blocked_id = p_player_id;
+  return found;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Activity
+-- ---------------------------------------------------------------------------
+
+-- Call when the player opens the app.
+create function public.touch_last_active() returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := private.require_player();
+begin
+  update public.players set last_active_at = now() where id = me;
+  return true;
+end $$;
+
+-- Only signed-in users can call the write functions.
+revoke execute on function
+  public.block_player(uuid), public.unblock_player(uuid), public.touch_last_active()
+  from public, anon;
+grant execute on function
+  public.block_player(uuid), public.unblock_player(uuid), public.touch_last_active()
+  to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Reads
+-- ---------------------------------------------------------------------------
+--
+-- Read functions return everything one screen needs as JSON, in one round
+-- trip. They run as the caller, so every access rule still applies.
+
+-- A player card as JSON is just to_jsonb() of a player_cards or
+-- directory_players row: those views only hold what others may see.
+
+-- The caller's own card plus their private match preferences, or null when
+-- signed out. Signed-out visitors have no access to the players table at
+-- all, so this is how the read functions get at "me".
+create function private.viewer_profile() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select to_jsonb(c) || jsonb_build_object(
+    'pref_age_min', p.pref_age_min, 'pref_age_max', p.pref_age_max, 'pref_gender', to_jsonb(p.pref_gender),
+    'courts_visibility', p.courts_visibility)
+  from public.players p
+  join public.player_cards c on c.id = p.id
+  where p.id = (select auth.uid());
+$$;
+revoke execute on function private.viewer_profile() from public;
+grant execute on function private.viewer_profile() to anon, authenticated;
+
+-- Hill results you played in over the last 30 days, newest first. can_answer
+-- is true while you can still confirm or dispute one (you're on the side that
+-- didn't record it, and the window hasn't closed).
+create function public.my_hill_results() returns jsonb
+language sql stable security invoker set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', m.id, 'court_id', m.court_id, 'format', m.format, 'score', m.score, 'played_at', m.played_at,
+    'recorded_by', m.recorded_by, 'status', m.status,
+    'counts', private.hill_result_counts(m.status, m.created_at),
+    'auto_confirms_at', case when m.status = 'pending' then m.created_at + private.hill_confirm_window() end,
+    'can_answer', m.status = 'pending' and not private.hill_result_counts(m.status, m.created_at)
+                  and mine.won is distinct from rec.won,
+    'winner_ids', (select jsonb_agg(hp.player_id order by hp.player_id) from public.hill_match_players hp
+                   where hp.match_id = m.id and hp.won),
+    'loser_ids', (select jsonb_agg(hp.player_id order by hp.player_id) from public.hill_match_players hp
+                  where hp.match_id = m.id and not hp.won)
+  ) order by m.played_at desc), '[]')
+  from public.hill_matches m
+  join public.hill_match_players mine on mine.match_id = m.id and mine.player_id = (select auth.uid())
+  left join public.hill_match_players rec on rec.match_id = m.id and rec.player_id = m.recorded_by
+  where m.played_at > now() - interval '30 days';
+$$;
+
+revoke execute on function public.my_hill_results() from public, anon;
+grant execute on function public.my_hill_results() to authenticated;

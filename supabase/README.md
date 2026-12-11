@@ -4,10 +4,12 @@ Bink's database: tables, access rules and functions, as Supabase migrations.
 
 | File | What's in it |
 |---|---|
-| `migrations/20261124120000_core.sql` | Courts, players, the courts each player uses, blocking, Champion of the Court (`hill_matches`) |
-| `migrations/20261124120100_crews_games_chat.sql` | Crews, games, requests (join a crew or game, or ask a player to play), chat, and every write function |
-| `migrations/20261124120200_reads.sql` | The read functions the app calls (directory inputs, game, crew, profile, courts, requests, chat) |
+| `migrations/20261211120000_courts_players.sql` | 1. Courts, players, the courts each player uses, blocking, last active, Champion of the Court (`hill_matches`) |
+| `migrations/20261211120100_games_crews.sql` | 2. Games and crews, their write functions, the "for you" inputs and the court reads |
+| `migrations/20261211120200_requests_chat.sql` | 3. Requests (join a game or crew, or ask a player to play), chat, and the game, crew, profile, request and chat reads |
 | `seed.sql` | Local development data: the real Victoria courts (approximate coordinates) and 30 made-up players, 2 crews, 3 games |
+
+They run in that order: games and crews point at courts and players, and requests and chat point at all of them. Each file holds its tables, their access rules, their functions and the reads that only need tables from that file or an earlier one. On 2026-12-11 these replaced the original three files (`20261124120000_core`, `…120100_crews_games_chat`, `…120200_reads`). The schema they build is identical; only the grouping changed.
 
 The design is in `docs/superpowers/specs/2026-11-24-matchmaking-design.md` and `2026-11-24-supabase-backend-design.md`.
 
@@ -31,7 +33,40 @@ This runs the real migrations in PGlite, an in-memory Postgres. A small stand-in
 
 ## The live project
 
-The live project is **Bink** (project ref `kbvyicgqpqegutlmwpxj`, region West US (Oregon)). The three migrations are applied; `seed.sql` is not. Its URL and public key are in **Project Settings → API**.
+The live project is **Bink** (project ref `kbvyicgqpqegutlmwpxj`, region West US (Oregon)). The original three migrations are applied; `seed.sql` is not. After the 2026-12-11 split, live needs the one-time record update below. Its URL and public key are in **Project Settings → API**.
+
+## Working with the live project from the repo
+
+The Supabase CLI is a dev dependency, so `npm install` brings it in. `supabase/config.jsonc` is its config. Link once per machine:
+
+```
+npx supabase login
+npx supabase link --project-ref kbvyicgqpqegutlmwpxj
+```
+
+`link` asks for the database password (**Project Settings → Database**). Type it in the terminal; never put it in a file. Then:
+
+| Command | What it does |
+|---|---|
+| `npm run db:status` | Lists which migrations are in the repo and which are applied live |
+| `npm run db:diff` | Shows anything changed live that isn't in a migration (for example, edits made in the dashboard) |
+| `npm run db:push` | Applies new migration files to the live project |
+| `npm run db:types` | Writes TypeScript types for the live tables to `shared/supabase/database.types.ts` |
+
+Change tables only by adding a new file in `migrations/` (never edit one that's already applied), run `npm test`, then `npm run db:push`. Use the dashboard's Table Editor for rows, not for columns or tables.
+
+### One-time step after the 2026-12-11 split
+
+Live already has every table, built by the original three files. Supabase keeps a record of which migration files it has applied, and that record still lists the old names. Update the record so it matches the new files. This changes no tables or data. **Don't run `db:push` before this**, or it will try to build the tables again and fail.
+
+```
+npx supabase migration repair --remote --status reverted 20261124120000 20261124120100 20261124120200
+npx supabase migration repair --remote --status applied 20261211120000 20261211120100 20261211120200
+npm run db:status   # should list the three new files as applied, and nothing else
+npm run db:diff     # should report no changes
+```
+
+A map of every table, how they link and who can read or change each one is in `design/database-map.html`.
 
 ## Connecting a real Supabase project
 
