@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bink database map</title>
-<meta name="claude:search" content="A map of the Bink pickleball app's Supabase database: fourteen tables grouped into courts and players, Champion of the Court results, games, crews, requests and chat. A diagram shows how each table links to courts and players, followed by every table's key columns and who can read or change it. Like an entity-relationship diagram with a plain-English data dictionary.">
+<meta name="claude:search" content="A map of the Bink pickleball app's matchmaking database in Supabase: twelve tables grouped into courts and players, games, crews, requests and chat. A diagram shows how each table links to courts and players, followed by every table's key columns and who can read or change it. Like an entity-relationship diagram with a plain-English data dictionary.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -61,11 +61,11 @@ code{overflow-wrap:anywhere}
 <header class="band top">
   <div class="wrap">
     <h1>Two tables hold Bink together: courts and players</h1>
-    <p class="lede">Every other table hangs off one or both of them. There are 14 tables in five groups. Each one is locked by row-level security, and the app changes data only through checked database functions.</p>
+    <p class="lede">The matchmaking database: every other table hangs off one or both of them. There are 12 tables in five groups. Each one is locked by row-level security, and the app changes data only through checked database functions. Champion of the Court's tables are left out of this map.</p>
     <div class="stats">
-      <div><b>14</b><span>tables</span></div>
-      <div><b>3</b><span>read-only views</span></div>
-      <div><b>28</b><span>app functions</span></div>
+      <div><b>12</b><span>tables</span></div>
+      <div><b>2</b><span>read-only views</span></div>
+      <div><b>24</b><span>app functions</span></div>
       <div><b>3</b><span>migration files</span></div>
     </div>
   </div>
@@ -75,7 +75,7 @@ code{overflow-wrap:anywhere}
   <div class="wrap">
     <figure>
       <div class="scroll">
-      <svg class="map" viewBox="0 0 1100 540" role="img" aria-label="Courts sit across the top and players across the bottom. Five feature groups sit between them: your courts and blocks, Champion of the Court, games, crews, requests and chat. Each feature table points up to courts where it has a place and down to players for the people involved.">
+      <svg class="map" viewBox="0 0 1100 540" role="img" aria-label="Courts sit across the top and players across the bottom. Five groups sit between them: your courts and blocks, games, crews, requests and chat. Each feature table points up to courts where it has a place and down to players for the people involved.">
         <defs>
           <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
         </defs>
@@ -100,7 +100,7 @@ code{overflow-wrap:anywhere}
 <div class="band" style="padding-block:0">
   <div class="wrap">
     <nav class="scroll" aria-label="Sections">
-      <a href="#core">Courts and players</a><a href="#champion">Champion of the Court</a><a href="#games">Games</a><a href="#crews">Crews</a><a href="#requests">Requests</a><a href="#chat">Chat</a><a href="#rules">How access works</a><a href="#status">Status</a>
+      <a href="#core">Courts and players</a><a href="#games">Games</a><a href="#crews">Crews</a><a href="#requests">Requests</a><a href="#chat">Chat</a><a href="#rules">How access works</a><a href="#status">Status</a>
     </nav>
   </div>
 </div>
@@ -113,7 +113,7 @@ code{overflow-wrap:anywhere}
     <p class="lede">Three layers keep private data private, even if someone pokes at the API.</p>
     <div class="rules">
       <div><h3>Row-level security</h3><p>Every table has rules saying which rows a signed-in player, or a signed-out visitor, can see. You see your own <code>players</code> row, never anyone else's.</p></div>
-      <div><h3>Views for what others see</h3><p><code>player_cards</code> shows age instead of birth date. <code>directory_players</code> also leaves out you and anyone blocked either way. <code>hill_streaks</code> works out each court's champion. All three are read-only.</p></div>
+      <div><h3>Views for what others see</h3><p><code>player_cards</code> shows age instead of birth date. <code>directory_players</code> also leaves out you and anyone blocked either way. Both are read-only.</p></div>
       <div><h3>Functions for every change</h3><p>Creating a game, asking to play, sending a message: each is a function such as <code>create_game()</code> that checks the rules first, such as capacity, blocks and 18+. The app calls them with <code>supabase.rpc()</code>.</p></div>
       <div><h3>Helpers kept out of reach</h3><p>Checks like "has either player blocked the other?" live in a <code>private</code> schema. The Supabase API doesn't expose it.</p></div>
     </div>
@@ -140,10 +140,6 @@ const groups=[
   {n:'players',p:'One profile per account, linked to Supabase sign-in. 18+ is enforced by a trigger.',c:[['id','same as the sign-in user'],['name, photo_url, bio','the card'],['birth_date','private; others see age'],['skill, dupr','self-rating, optional DUPR'],['play_style, formats, play_times','how and when they play'],['pref_age_*, pref_gender','private match preferences'],['courts_visibility','players or connections only']],r:'Only you. Others read player_cards',w:'Only you; birth date can’t change'},
   {n:'player_courts',p:'Which courts each player uses. At most one is their home court.',c:[['player_id, court_id','the pair (primary key)'],['is_home','one per player']],r:'Only you. Others see courts on your card if allowed',w:'Only you'},
   {n:'blocks',p:'Blocking hides two players from each other everywhere.',c:[['blocker_id, blocked_id','who blocked whom'],['created_at','when']],r:'Only your own blocks, never who blocked you',w:'block_player() and unblock_player()'}
- ]},
- {id:'champion',name:'Champion of the Court',col:'Champion',intro:'Results at each court decide who holds it. Code calls these tables hill_*.',tables:[
-  {n:'hill_matches',p:'One result: who won, the score, at which court. It counts once confirmed, or after 24 hours with no dispute.',c:[['court_id, format','where, singles or doubles'],['score, played_at','the result'],['recorded_by','who logged it'],['status','pending, confirmed or disputed']],r:'Anyone sees results that count; players see their own pending ones',w:'record_hill_match(), confirm_hill_match(), dispute_hill_match()'},
-  {n:'hill_match_players',p:'Who played in each result and whether they won. Two rows for singles, four for doubles.',c:[['match_id, player_id','the pair'],['won','which side']],r:'Same as the result',w:'Through record_hill_match() only'}
  ]},
  {id:'games',name:'Games',col:'Games',intro:'One-off games a host posts at a court and time.',tables:[
   {n:'games',p:'A game someone is hosting.',c:[['court_id, starts_at','where and when'],['format, target_level, play_style','who it suits'],['host_id','who posted it'],['guest_count','friends coming who aren’t on Bink'],['cancelled_at','set when cancelled']],r:'Anyone sees upcoming games; players see their own',w:'create_game(), cancel_game()'},
@@ -177,7 +173,6 @@ document.getElementById('groups').innerHTML=groups.map(g=>`
 // Diagram: six columns between the courts bar (top) and the players bar (bottom).
 const cols=[
  {h:'You',b:[{n:'player_courts',s:'courts you play at',y:120,up:1,pl:1},{n:'blocks',s:'who you blocked',y:250,pl:1}]},
- {h:'Champion',b:[{n:'hill_matches',s:'one result',y:120,up:1,pl:1},{n:'hill_match_players',s:'who played, who won',y:250,pl:1,to:0}]},
  {h:'Games',b:[{n:'games',s:'a hosted game',y:120,up:1,pl:1},{n:'game_players',s:'who is in it',y:250,pl:1,to:0}]},
  {h:'Crews',b:[{n:'crews',s:'a regular group',y:120,up:1,pl:1},{n:'crew_members',s:'who belongs',y:250,pl:1,to:0}]},
  {h:'Requests',b:[{n:'join_requests',s:'game, crew or player',y:185,pl:1}]},
@@ -185,7 +180,7 @@ const cols=[
 ];
 const W=154,H=48;let s='';
 cols.forEach((c,i)=>{
- const x=20+i*180,bx=x+22,cx=bx+W/2,rail=x+8;
+ const x=20+i*212,bx=x+22,cx=bx+W/2,rail=x+8;
  s+=`<text x="${bx}" y="${c.b[0].y-14}" font-size="12" font-weight="600" fill="currentColor" opacity=".6">${c.h}</text>`;
  const pl=c.b.filter(b=>b.pl);
  if(pl.length){
