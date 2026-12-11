@@ -33,6 +33,28 @@ This runs the real migrations in PGlite, an in-memory Postgres. A small stand-in
 
 The live project is **Bink** (project ref `kbvyicgqpqegutlmwpxj`, region West US (Oregon)). The three migrations are applied; `seed.sql` is not. Its URL and public key are in **Project Settings → API**.
 
+## Working with the live project from the repo
+
+The Supabase CLI is a dev dependency, so `npm install` brings it in. `supabase/config.jsonc` is its config. Link once per machine:
+
+```
+npx supabase login
+npx supabase link --project-ref kbvyicgqpqegutlmwpxj
+```
+
+`link` asks for the database password (**Project Settings → Database**). Type it in the terminal; never put it in a file. Then:
+
+| Command | What it does |
+|---|---|
+| `npm run db:status` | Lists which migrations are in the repo and which are applied live |
+| `npm run db:diff` | Shows anything changed live that isn't in a migration (for example, edits made in the dashboard) |
+| `npm run db:push` | Applies new migration files to the live project |
+| `npm run db:types` | Writes TypeScript types for the live tables to `shared/supabase/database.types.ts` |
+
+Change tables only by adding a new file in `migrations/` (never edit one that's already applied), run `npm test`, then `npm run db:push`. Use the dashboard's Table Editor for rows, not for columns or tables.
+
+A map of every table, how they link and who can read or change each one is in `design/database-map.html`.
+
 ## Connecting a real Supabase project
 
 1. Create a project at supabase.com. Choose the Canada (Central) region if it's offered.
