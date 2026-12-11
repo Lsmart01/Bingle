@@ -13,10 +13,10 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
-    "db:status": "supabase migration list --linked",
-    "db:push": "supabase db push --linked",
-    "db:diff": "supabase db diff --linked --schema public,private",
-    "db:types": "supabase gen types typescript --linked --schema public > shared/supabase/database.types.ts"
+    "db:status": "supabase migration list --remote",
+    "db:push": "supabase db push --remote",
+    "db:diff": "supabase db diff --remote --schema public,private",
+    "db:types": "supabase gen types typescript --remote --schema public > shared/supabase/database.types.ts"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "1.20.18",

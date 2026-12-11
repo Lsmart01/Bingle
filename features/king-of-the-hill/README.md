@@ -4,7 +4,7 @@ Every court has its own leaderboard. Win the most games at a court in the last 3
 
 **Start here:** `components/hill-screen.tsx` is what `/hill` shows. Logging a game is `/hill/log`.
 
-**Backend (a starting point for Ben):** the `hill_matches` and `hill_match_players` tables and the `hill_streaks` view are in `supabase/migrations/20261124120000_core.sql`. `data.ts` has `getCourtHill()`, `recordHillMatch()`, `confirmHillMatch()`, `disputeHillMatch()` and `getMyHillResults()`. Results are singles (1 v 1) or doubles (2 v 2). A result counts once someone on the other side confirms it, or automatically after 24 hours if they don't dispute it. The window is `private.hill_confirm_window()`. Matchmaking only relies on `hill_streaks` having `court_id`, `player_id` and `streak`, so the rest can be reshaped. Version 1 below still runs on the local file and doesn't use them yet.
+**Backend (a starting point for Ben):** the `hill_matches` and `hill_match_players` tables and the `hill_streaks` view are in `supabase/migrations/20261211120000_courts_players.sql`. `data.ts` has `getCourtHill()`, `recordHillMatch()`, `confirmHillMatch()`, `disputeHillMatch()` and `getMyHillResults()`. Results are singles (1 v 1) or doubles (2 v 2). A result counts once someone on the other side confirms it, or automatically after 24 hours if they don't dispute it. The window is `private.hill_confirm_window()`. Matchmaking only relies on `hill_streaks` having `court_id`, `player_id` and `streak`, so the rest can be reshaped. Version 1 below still runs on the local file and doesn't use them yet.
 
 ## Version 1
 
